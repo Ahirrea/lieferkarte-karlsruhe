@@ -1,6 +1,6 @@
 # ADR-012: Clustering erst ab 300 Treffern — mit Leaflets Standardfarben
 
-**Status:** vorgeschlagen
+**Status:** ersetzt durch [ADR-014](./ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md)
 **Datum:** 2026-07-26
 
 Entscheidung zu [A-6](../anforderungen/A-6-clustering-oder-canvas.md). Ergänzt

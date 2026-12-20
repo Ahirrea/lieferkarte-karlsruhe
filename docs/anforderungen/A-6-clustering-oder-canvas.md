@@ -3,6 +3,16 @@
 [← Anforderungen](./README.md) · [Prozess](../PROZESS.md)
 · Status siehe [Übersicht](./README.md#übersicht)
 
+> **Verworfen am 2026-12-20** von der Produktverantwortung, bevor gebaut wurde:
+> Clustering dient der Übersicht nicht, und seit
+> [A-2](./A-2-ergebnisliste.md) trägt die Ergebnisliste die weite Ansicht.
+> [ADR-014](../entscheidungen/ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md)
+> ersetzt [ADR-012](../entscheidungen/ADR-012-clustering-ab-schwelle.md). Die
+> Verfeinerung unten bleibt als Protokoll stehen; ihre Messungen (Frames,
+> Culling, Canvas) sind weiter gültig, nur die Entscheidung nicht. Nachgemessen
+> am 2026-12-20 mit 888 Restaurants: `render()` ohne Filter 157 ms bei 4×
+> Drosselung.
+
 **User Story:** Als Handy-Nutzerin möchte ich, dass die Karte flüssig bleibt,
 auch wenn alle Restaurants gezeigt werden — damit ich beim Aufweiten der Filter
 nicht auf ein ruckelndes Bild starre.

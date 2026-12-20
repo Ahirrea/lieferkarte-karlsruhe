@@ -28,7 +28,7 @@ Reihenfolge = was als Nächstes sinnvoll wäre. Kein Zeitplan.
 | A-3 | [Karte im Vollbild: Overlay + Bottom Sheets](./A-3-header-umbau.md) | 🏁 erledigt | Umgesetzt am 2026-07-26 gegen die Empfehlung, wie entschieden: **Karten-Overlay ohne Header** unter 640 px ([ADR-008](../entscheidungen/ADR-008-karte-im-vollbild-overlay-und-sheets.md), jetzt `akzeptiert`). Bedienzeile 205,7 px → **68 px**, Karte 70,9 % → **96,6 %** (360 px: 62,3 % → 96,1 %), alle Bedienelemente **44 px** statt 32,4 px. Filter und Feed sind Bottom Sheets mit gemeinsamer Mechanik. R2/R3/R4 und zwei P3-Punkte mit erledigt. |
 | A-4 | [Farbsystem entflechten](./A-4-farbsystem.md) | 🏁 erledigt | Umgesetzt am 2026-07-25: drei Token-Ebenen **Marke / Interaktion / Zustand** ([ADR-009](../entscheidungen/ADR-009-farbrollen-marke-aktion-zustand.md)). `--accent` (fünf Rollen) und `--ok` (zwei) sind weg, kein Farbwert liegt mehr außerhalb von `:root`, „geschlossen" ist Slate statt Rot, „unbekannt" ein gestrichelter Umriss, alle Kontrastpaare ≥ 4,5:1. Entblockt A-5 und liefert A-3 die Tokens. |
 | A-5 | [Pins nach Zustand unterscheiden](./A-5-pins-nach-zustand.md) | 🗑 verworfen | Am 2026-07-26 umgesetzt (~~[ADR-010](../entscheidungen/ADR-010-pin-grammatik-lieferung-und-geschlossen.md)~~: Farbe + Strichart = Lieferung, Größe + Füllstärke = geschlossen) und **am selben Tag zurückgenommen** — die Kreise sahen schlechter aus als die blauen Tropfen ([ADR-011](../entscheidungen/ADR-011-pins-wieder-einheitlich.md)). Im Standardbild waren alle 53 Pins ohnehin identisch, aufgeweitet 774 von 885 „unbekannt". Die Messwerte in der Datei bleiben gültig; **R13 ist wieder offen** und wandert zu A-2. |
-| A-6 | [Marker-Clustering ab 300 Treffern](./A-6-clustering-oder-canvas.md) | ✅ bereit | Verfeinert am 2026-07-26: ab 300 Treffern fasst `markercluster` die Marker zu Blasen zusammen, darunter bleibt das Bild **unverändert** ([ADR-012](../entscheidungen/ADR-012-clustering-ab-schwelle.md)). Erstmals mit echtem Leaflet gemessen statt mit dem `L`-Stub: bei 885 Frames über 100 ms von 9/12 auf **0/142**, `render()` 386 → 68 ms (4× gedrosselt). Canvas ist durch ADR-011 versperrt, Culling messbar wertlos. |
+| A-6 | [Marker-Clustering ab 300 Treffern](./A-6-clustering-oder-canvas.md) | 🗑 verworfen | **Verworfen am 2026-12-20**, bevor gebaut wurde: Zahlenblasen dienen der Übersicht nicht, und seit A-2 trägt die Ergebnisliste die weite Ansicht ([ADR-014](../entscheidungen/ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md) ersetzt ADR-012). Bewusster Preis: ohne Filter ruckelt die Karte auf schwächeren Handys (`render()` 157 ms bei 4× Drosselung). Verfeinert am 2026-07-26: ab 300 Treffern fasst `markercluster` die Marker zu Blasen zusammen, darunter bleibt das Bild **unverändert** ([ADR-012](../entscheidungen/ADR-012-clustering-ab-schwelle.md)). Erstmals mit echtem Leaflet gemessen statt mit dem `L`-Stub: bei 885 Frames über 100 ms von 9/12 auf **0/142**, `render()` 386 → 68 ms (4× gedrosselt). Canvas ist durch ADR-011 versperrt, Culling messbar wertlos. |
 | A-7 | [Telefonnummer in die Pipeline](./A-7-telefonnummer.md) | 💡 Idee | `phone`/`contact:phone` kommen beim Scan gratis mit; für „schnell bestellen" so nützlich wie die Website. Braucht eine neue DB-Spalte. *Review 2026-12-20:* als **Hauptaktion** denken, mit einem großen Anruf-Knopf. Wer anruft, umgeht die Plattform-Provision (laut Branchenberichten rund 13 % bei eigener Auslieferung, rund 30 % mit Plattform-Fahrern). 9 der 67 liefernden Restaurants haben keine Website, dort endet der Weg heute in der App. Wie viele Nummern es gibt, zeigt erst der nächste Scan. |
 | A-8 | Filterzustand teilbar und wiederherstellbar machen | 🏁 erledigt | Zusammen mit A-1 gebaut: `?delivery=`/`?takeaway=`/`?open=`/`?cuisine=`/`?q=`, geschrieben per `history.replaceState` und nur dort, wo vom Standard abgewichen wird. Reine URL-Parameter, nichts wird gespeichert. `?nearby=1` bleibt erhalten. |
 | A-9 | Datenpflege per OSM-Notiz anstoßen | 💡 Idee | Nutzer sollen Datenlücken (`delivery` zu 87,5 % „unbekannt", 143 ohne `opening_hours`) aus der App heraus melden — per **anonymer OSM-Notiz**, strikt accountfrei (Richtungsentscheidung 2026-08-07: MapComplete-/Editor-Deep-Link verworfen, Registrierung ist für schnelles Pflegen zu aufwendig; das Abarbeiten der Notiz übernimmt die OSM-Community). Recherche mit Belegen: [docs/recherche/nutzer-motivation-datenpflege.md](../recherche/nutzer-motivation-datenpflege.md). *Review 2026-12-20:* Die Lücke schließt sich nicht von selbst (Juli 64/47/774, Dezember 67/44/777, in 26 Scans zweimal `DELIVERY_CHANGED`). Statt „stimmt nicht" eine Frage mit einem Tipp („Liefert dieses Restaurant? Ja / Nein"), aus der eine genaue Notiz wird; den Fortschritt sichtbar machen („Karlsruhe zu 12,5 % erfasst", aus den Daten gerechnet); dazu ein QR-Flyer für Restaurants und ein Mapping-Abend mit der Karlsruher OSM-Community. Die Notizen beginnen standardmäßig mit „Lieferkarte Karlsruhe –" und sind öffentlich: ein Maß für Nachfrage, das ohne Tracking auskommt. |
@@ -49,8 +49,8 @@ Reihenfolge = was als Nächstes sinnvoll wäre. Kein Zeitplan.
 ```
 A-1 (Standardfilter) 🏁 ─┬──►  A-5 (Pins nach Zustand) 🗑 ◄──  A-4 (Farbsystem) 🏁
                          │     gebaut und zurückgenommen (ADR-011)
-                         ├──►  A-6 (Clustering) ✅ verfeinert 2026-07-26; Canvas ist
-                         │     durch ADR-011 versperrt, geclustert wird ab 300
+                         ├──►  A-6 (Clustering) 🗑 verworfen 2026-12-20 (ADR-014);
+                         │     die weite Ansicht trägt die Liste aus A-2
                          └──►  A-8 (Filter in der URL) 🏁 mitgebaut
 
 A-4 (Farbsystem) 🏁 ──────────►  A-3 (Overlay + Sheets) 🏁 ──►  A-2 (Ergebnisliste) 🏁
@@ -66,9 +66,12 @@ umgesetzt, A-8 gleich mit; A-4 ist am selben Tag umgesetzt
 sind **beide Kanten auf A-5 erledigt** — A-5 ist die nächste Verfeinerung. A-6
 ist keine Voraussetzung mehr, weil der Default eng geblieben ist.
 
-**A-6 ist seit 2026-07-26 verfeinert und wartet auf grünes Licht**
-([ADR-012](../entscheidungen/ADR-012-clustering-ab-schwelle.md), noch
-`vorgeschlagen`). Die Verfeinerung hat den Ausgangstext in zwei Punkten
+**A-6 ist am 2026-12-20 verworfen worden**, nachdem es seit 2026-07-26
+verfeinert war und auf grünes Licht wartete
+([ADR-014](../entscheidungen/ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md)
+ersetzt [ADR-012](../entscheidungen/ADR-012-clustering-ab-schwelle.md)):
+Zahlenblasen dienen der Übersicht nicht, und seit A-2 findet man in vielen
+Treffern über die Liste. Die Verfeinerung bleibt als Protokoll gültig. Die Verfeinerung hat den Ausgangstext in zwei Punkten
 widerlegt: `L.canvas()` „ohne neue Lib" gibt es nicht — `preferCanvas` wirkt nur
 auf Vektorlayer, also wäre es der von
 [ADR-011](../entscheidungen/ADR-011-pins-wieder-einheitlich.md) abgewählte
@@ -90,8 +93,9 @@ waren die 53 sichtbaren Pins ohnehin identisch. Die Pin-Achsen sind seither
 Größe, ganz oder teilweise — braucht einen neuen ADR. Damit sind ~~**vier der
 zwanzig Anforderungen erledigt**; offen sind A-2 und A-6 (beide verfeinert,
 warten auf Freigabe)~~ seit dem 2026-12-20 **fünf der zwanzig Anforderungen
-erledigt** (A-2 dazu); offen sind A-6 (verfeinert, wartet auf Freigabe) sowie
-A-7, A-9 und A-10 bis A-20 (noch Ideen), verworfen ist A-5.
+erledigt** (A-2 dazu); offen sind ~~A-6 (verfeinert, wartet auf Freigabe) sowie~~
+A-7, A-9 und A-10 bis A-20 (noch Ideen), verworfen sind A-5 und (seit dem
+2026-12-20) A-6.
 
 **Befund R13 war damit wieder offen** („welche Restaurants liefern / geöffnet
 sind, ist nur nach Antippen sichtbar") — und wurde nicht erneut über die Pins

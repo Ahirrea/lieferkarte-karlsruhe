@@ -180,7 +180,10 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   `openStateNow()`-Parsing. Ohne Filter zeichnet `render()` damit 883 Marker in
   ~197 ms (gemessen mit `L`-Stub). Clustering/Canvas bleibt
   [A-6](./anforderungen/A-6-clustering-oder-canvas.md) – durch den engen Default
-  aber nur noch „nice to have".
+  aber nur noch „nice to have". *A-6 ist am 2026-12-20 verworfen
+  ([ADR-014](./entscheidungen/ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md)):
+  ohne Filter darf die Karte langsamer sein, die weite Ansicht trägt die
+  Ergebnisliste.*
   *Nachgemessen am 2026-07-26 mit
   [A-5](./anforderungen/A-5-pins-nach-zustand.md) (885 Restaurants, `L`-Stub,
   Median aus 20 Durchläufen nach 20 Aufwärmrunden, wiederholt in 5 Läufen): ohne Filter **5,6 ms**,

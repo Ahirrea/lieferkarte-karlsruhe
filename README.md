@@ -178,12 +178,15 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
-- [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline,
-  Marker-Clustering (verfeinert und **bereit**) und seit dem Review vom 2026-12-20 elf weitere Ideen
+- [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline
+  und seit dem Review vom 2026-12-20 elf weitere Ideen
   (A-10 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
-*Bewusst gestrichen:* Manuelle Einträge für Restaurants ohne
+*Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht
+nicht, und viele Treffer findet man über die Ergebnisliste
+([`ADR-014`](docs/entscheidungen/ADR-014-kein-clustering-liste-traegt-die-weite-ansicht.md)).
+Manuelle Einträge für Restaurants ohne
 OpenStreetMap-Eintrag – OSM ist bereits eine gepflegte, kostenlose Datenbank;
 eine zweite Datenbank zu pflegen ist nicht das Ziel. Fehlende Restaurants
 werden stattdessen direkt in OpenStreetMap eingetragen (siehe oben).
