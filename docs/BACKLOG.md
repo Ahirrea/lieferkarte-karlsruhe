@@ -6,9 +6,12 @@ offensichtlich. **Ausgearbeitete Anforderungen** stehen in
 festen [Refinement-Prozess](./PROZESS.md); die Trennlinie steht dort unter
 „Anforderung oder Aufgabe? Der Test".
 
-Stand: 2026-08-03. Reihenfolge = Priorität. Die Kürzel `R…`/`P…` stammen aus dem
+Stand: 2026-12-20. Reihenfolge = Priorität. Die Kürzel `R…`/`P…` stammen aus dem
 UI/UX-Review vom Juli 2026 (Mobil-Screenshot, Android/Chrome, 1080 × 2340, im
-Abgleich mit `web/index.html`) und bleiben erhalten, damit Rückfragen zuordenbar sind.
+Abgleich mit `web/index.html`), die Kürzel `F…` aus dem Review vom 2026-12-20
+(Live-Seite in Chromium mit echtem Leaflet 1.9.4 und echten Kacheln, 390 px und
+1280 px, Uhrzeit auf typische Bestellzeiten gestellt). Beide bleiben erhalten,
+damit Rückfragen zuordenbar sind.
 
 **Vor jedem Push von Pipeline-Änderungen:**
 `python3 -m unittest discover -s tests -v`
@@ -67,6 +70,51 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   Karte. Der neue Standardfilter „Liefert jetzt" hat null Treffer zum
   Regelfall gemacht (nachts liefert niemand) – ohne Leerzustand wäre er nicht
   vertretbar gewesen.
+- [ ] **F1 – Leaflets Zoom-Knöpfe und Attribution liegen über dem offenen
+  Filter-Sheet.** Unter 640 px malt Leaflet sein Zoom-Control und die
+  Attribution **über** das Sheet. Gemessen am 2026-12-20 bei 390 px mit echtem
+  Leaflet 1.9.4: sie verdecken 2176 px² bzw. 4216 px² der Sheet-Fläche, bei
+  360 px ebenso. Der Knopf „✕ Alle zeigen" ist in seiner Mitte nicht antippbar,
+  denn dort liegt die Attribution, und ein Tipp trifft deren Link. Ursache:
+  `#filterPanel` steckt im `header` (`position: fixed`, `z-index: 950`) und
+  bleibt in dessen Stapelkontext, Leaflets `.leaflet-top`/`.leaflet-bottom`
+  tragen `z-index: 1000`, und `#map` bildet keinen eigenen Stapelkontext.
+  **Fix geprüft:** `#map { isolation: isolate; }` hält Leaflets z-Indizes im
+  Kartencontainer. Bei 390 und 360 px liegt das Sheet damit vollständig oben,
+  „Alle zeigen" ist antippbar, und bei geschlossenem Sheet bleiben Zoom,
+  Attribution, Bedienzeile und Fußzeile erreichbar. Auf dem Desktop beseitigt
+  derselbe Fix eine zweite Überdeckung: dort lag die Attribution über dem
+  unteren Rand des offenen Feed-Panels.
+  **Davon unabhängig, nur auf dem Desktop:** der Knopf „📍 In meiner Nähe"
+  (`#mapControls`, `z-index: 930`) liegt mit seiner ganzen Fläche (153 × 44 px)
+  über der unteren rechten Ecke des offenen Feed-Panels (`#feed`,
+  `z-index: 900`), gemessen bei 800, 1024, 1280 und 1440 px. Das löst
+  `isolation` nicht, weil beide Geschwister von `#map` sind: das Panel muss über
+  `#mapControls` liegen oder oberhalb davon enden. Den Leaflet-Teil kann der
+  `L`-Stub nicht zeigen, weil er kein `leaflet.css` lädt. Prüfen mit
+  `elementFromPoint` in beiden Layout-Pfaden.
+- [ ] **F4 – Die Suche scheitert still am unsichtbaren Standardfilter.** Bei
+  aktivem „Liefert jetzt" sucht das Feld nur unter den gerade liefernden
+  Restaurants. Am 2026-12-20 ergab „Ali Baba" (in den Daten vorhanden,
+  Lieferung unbekannt) **0 Treffer**, und der Leerzustand sprach von Lieferung
+  („Gerade liefert kein erfasstes Restaurant …"), weil `updateEmptyState()` den
+  Text allein an `f.delivery && f.open` hängt und die Suche nicht beachtet. Der
+  Ausweg „Alle Restaurants zeigen" ruft `clearFilters()` auf, das auch
+  `$search.value = ""` setzt: danach ist der Suchbegriff weg, und die Karte
+  zeigt alle 888 statt „Ali Baba". Fix: bei Suchtext und 0 Treffern den
+  wirklichen Grund nennen und „In allen 888 suchen" anbieten (Filter aus,
+  Suchtext bleibt, die Zahl aus den Daten). Dafür brauchen `#emptyReset` und
+  `#resetFilters` getrennte Wege, oder `clearFilters()` lässt die Suche stehen.
+- [ ] **F5 – Das Suchfeld verspricht „Adresse", vergleicht aber nur Text.** Auf
+  dem Handy ist der Platzhalter abgeschnitten: von „Restaurant oder Adresse
+  suchen …" (241 px) sind 160 px sichtbar, also „Restaurant ode…". Die Suche
+  vergleicht nur Name und Adresstext. Ohne Filter findet „Durlach" 11
+  Restaurants, 9 davon an der Durlacher Allee und damit nicht in Durlach, aber
+  nur 2 der 47 mit PLZ 76227. 217 Restaurants (24 %) haben gar keine Adresse.
+  Diese Aufgabe betrifft nur den Text: ein Platzhalter, der ganz sichtbar ist
+  und nichts verspricht, was die Suche nicht hält (z. B. „Name oder Straße");
+  das `aria-label` aus R4 mitziehen. Die eigentliche Lösung, Stadtteile, steht
+  als Idee A-13 in [`anforderungen/README.md`](./anforderungen/README.md).
 - [ ] **R14 – `alert()` für Geolocation-Fehler ersetzen.** `locateMe()` nutzt
   zwei `alert()` (`web/index.html:899` und `:912`); der Banner-Mechanismus
   (`showBanner`) existiert bereits.
@@ -80,11 +128,31 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   (Entscheidung 2), das Datum steht in der Fußzeile (Entscheidung 4). **Für
   Desktop bleibt der Punkt offen** — dort überschreibt `$meta` weiter den Claim
   und die Anzahl steht doppelt (Sub-Zeile + `#count`).
+- [ ] **F2 – Der Bestell-Link im Popup ist Leaflet-Blau statt `--aktion`.**
+  `.popup-link` setzt `color: var(--aktion)` mit der Spezifität (0,1,0) und
+  verliert gegen Leaflets `.leaflet-container a { color: #0078A8 }` (0,1,1).
+  Gemessen am 2026-12-20 mit echtem `leaflet.css`: „Zur Website & bestellen →"
+  und „📋 Text kopieren & OSM-Notiz öffnen" sind `rgb(0, 120, 168)`, „⚑ Falsche
+  Angabe melden" (ein `<summary>`, kein `<a>`) ist `--aktion`
+  (`rgb(184, 53, 47)`). Die Nebenaktion wirkt dadurch lauter als die
+  Hauptaktion, und die wichtigste Fläche im Popup trägt einen Farbwert, der nicht
+  aus `:root` kommt
+  ([ADR-009](./entscheidungen/ADR-009-farbrollen-marke-aktion-zustand.md)).
+  Fix: den Selektor anheben, z. B. `.leaflet-container .popup-link`. **Nur
+  zusammen mit R11 umsetzen:** allein behoben entstünde genau der Zustand, den
+  R11 beschreibt. Der `L`-Stub lädt kein `leaflet.css` und kann das nicht
+  zeigen.
 - [ ] **R11 – Popup hat zwei rote Primäraktionen.** „Zur Website & bestellen →"
   und „⚑ Falsche Angabe melden" sind beide `var(--aktion)` (bis A-4:
   `var(--accent)`), fett, gleich groß und stehen direkt untereinander. Die
   Bestellaktion als gefüllter Button, den Melde-Link klein und `--muted` unter
   die Fakten. Von A-3 ausdrücklich **nicht** angefasst.
+  *Korrektur vom 2026-12-20 (Befund F2): Im Code stimmt die Beschreibung, auf
+  dem Bildschirm nicht. Der Bestell-Link ist Leaflet-Blau, rot ist nur „⚑
+  Falsche Angabe melden". Die Hierarchie ist also nicht doppelt, sondern
+  verkehrt herum. Der Vorschlag bleibt richtig; F2 und R11 gehören in einen
+  Schritt. Den größeren Umbau des Popups beschreibt die Idee A-10 in
+  [`anforderungen/README.md`](./anforderungen/README.md).*
 - [x] **R7 – Suche drosseln, Popups faul bauen.** Erledigt mit
   [A-1](./anforderungen/A-1-standardfilter-entschaerfen.md): 150 ms Debounce auf
   das Suchfeld, `bindPopup(() => popupHtml(r))` statt vorab gebautem HTML samt
@@ -117,14 +185,24 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   bei 885 Markern — bei 4× CPU-Drosselung 386 ms und 9 von 12 Frames über
   100 ms.*
 
-- [ ] **Anteile und Zahlen im UI aus den Daten rechnen, nicht hart schreiben.**
+- [ ] **F6 – Anteile und Zahlen im UI aus den Daten rechnen, nicht hart schreiben.**
   Die beiden Filter-Hinweise nennen „nur 7 % sind überhaupt getaggt" und
-  „(26 % getaggt)", der Leerzustand „bei 87 % der Läden". Am 2026-07-26
+  „(26 % getaggt)", der Leerzustand „bei 87 % der Läden". ~~Am 2026-07-26
   nachgerechnet sind **alle drei noch korrekt** (64/885 = 7,2 % · 238/885 =
-  26,9 % · 774/885 = 87,5 %) – sie stehen aber fest im deutschen Text und
+  26,9 % · 774/885 = 87,5 %)~~ – sie stehen aber fest im deutschen Text und
   veralten beim nächsten Scan still. Laut `CLAUDE.md` gehört jede den Nutzern
   gezeigte Quote in Code, der sie aus der geladenen `restaurants.json` rechnet.
   Kleine Aufgabe, kein Verhaltenswechsel.
+  *Korrektur vom 2026-12-20 (Befund F6): Die Nachrechnung vom Juli stimmte nur
+  für den Leerzustand. 64 und 238 waren die Restaurants mit „ja", nicht die
+  getaggten; getaggt waren damals 111/885 = 12,5 % (Lieferung) und 246/885 =
+  27,8 % (Abholung). „Nur 7 % sind überhaupt getaggt" war also schon im Juli
+  falsch und widerspricht dem eigenen Leerzustand („bei 87 % … gar nicht
+  hinterlegt"): 7 und 87 ergeben keine 100. Stand 2026-12-20 bei 888
+  Restaurants: Lieferung getaggt 111 = 12,5 % (davon „ja" 67 = 7,5 %), Abholung
+  getaggt 251 = 28,3 % („ja" 243 = 27,4 %), Lieferung unbekannt 777 = 87,5 %.
+  Das UI zeigt heute also eine falsche Zahl, nicht nur eine veraltete. Beim
+  Umbau auch den Wortlaut klären: „getaggt" oder „als liefernd eingetragen".*
 
 Die beiden folgenden Punkte gehören zusammen: sie stammen aus derselben
 Rückfrage vom 2026-08-03 („Die drei neuen Restaurants wurden schon beim
@@ -168,7 +246,56 @@ sondern ein Zufall, der wie ein Hängenbleiben aussieht.
   Braucht in der JSON den Zeitpunkt des jüngsten Scans; `generatedAt` ist der
   Export-Zeitpunkt, nicht der Scan.
 
+Ein dritter Feed-Fehler kam mit dem Review vom 2026-12-20 dazu. Er hängt nicht
+am Zeitfenster, sondern daran, was „neu" bedeutet:
+
+- [ ] **F3 – Neu gezeichnete Restaurants erscheinen zugleich als „neu" und als
+  „nicht mehr da".** Zeichnet jemand ein Restaurant in OSM neu, etwa als Fläche
+  statt als Punkt, bekommt es eine neue `place_id`. Der volle Scan schreibt dann
+  `NEW` für die neue und `REMOVED` für die alte ID. Seit Juli sind **5 von 31**
+  nicht-initialen `NEW` solche Phantom-Paare (gleicher Name, derselbe Scan,
+  1–6 m Abstand): `[pizza]werk` (2026-08-09, way → way), `gigi.` (2026-09-13,
+  node → node), `33 Mersin Tantuni` (2026-11-15, node → way) sowie
+  `Böckels Beste` (node → way) und `Fischerheim Eggenstein` (way → node), beide
+  2026-12-20. Diese Woche zeigt die Zählpille am Feed-Knopf deshalb „4", wirklich
+  neu ist **eines** (Wegahta): zwei der vier sind Phantome, „Lotus" ist ein
+  Überhang aus dem Scan vom 13.12. um 20:58 UTC (siehe Feed-Fenster oben).
+  Vorschlag: ein `NEW` und ein `REMOVED` aus demselben Scan mit gleichem Namen
+  (getrimmt, ohne Groß-/Kleinschreibung) und unter 50 m Abstand gelten in
+  `build_feed()` als ein Paar und fallen aus `items` **und** `counts`. `changes`
+  bleibt unverändert, das Log behält die echten IDs. Ein neuer Änderungstyp ist
+  dafür nicht nötig; er müsste sonst auch in `FEED_TYPE_ORDER` und `FEED_GROUPS`
+  eingetragen werden. Grenzfall für die Tests: `[pasta]werk` wurde am 2026-08-09
+  im selben Scan 4 m neben dem neuen `[pizza]werk` entfernt, hat aber einen
+  anderen Namen und bleibt eine echte Meldung. Pipeline-Änderung: Tests mit
+  genau diesen Fällen, vorher `python3 -m unittest discover -s tests -v`.
+
 ## Niedrig – Feinschliff
+
+- [ ] **F7a – „& bestellen" nur dort, wo man bestellen kann.** Das Popup
+  beschriftet jede Website mit „Zur Website & bestellen →", auch ohne jeden
+  Hinweis auf eine Bestellmöglichkeit: von 534 Restaurants mit Website sind 448
+  bei der Lieferung „unbekannt" und 28 als „kein Lieferservice" eingetragen.
+  „& bestellen" nur bei `delivery === true` oder `takeaway === true` zeigen (das
+  sind 166 der 534), sonst „Zur Website →".
+- [ ] **Leaflet-Bedienelemente auf 44 px bringen.** Seit A-3 sind alle eigenen
+  Bedienelemente 44 px groß. Leaflets Zoom-Knöpfe messen 30 × 30 px, das ✕ im
+  Popup 24 × 24 px (gemessen am 2026-12-20 bei 390 px mit echtem Leaflet; aus
+  dem Design-Teil desselben Reviews). Unter 640 px per CSS auf 44 px heben
+  (`.leaflet-touch .leaflet-bar a`, `.leaflet-popup-close-button`); die
+  Selektoren brauchen genug Spezifität gegen `leaflet.css`, siehe F2.
+- [ ] **F7b – Kachel-Adresse ohne die Subdomains a/b/c.** `L.tileLayer` lädt von
+  `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Die Tile Usage Policy der
+  OSMF nennt als Adresse nur `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
+  (laut Websuche vom 2026-12-20; die Policy-Seite selbst war aus der Web-Session
+  nicht erreichbar, den Wortlaut vor dem Umbau dort nachlesen). `TILE_HOST_RE` in
+  `sw.js` erfasst beide Formen schon. `index.html` ist vorgecacht, also
+  `CACHE_VERSION` erhöhen; damit fängt auch der Kachel-Cache neu an.
+- [ ] **F7c – Das README verlinkt abgeschaltete Diskussionen.** Die letzte Zeile
+  von `README.md` verweist auf `../../discussions`, im Repo sind Discussions aber
+  abgeschaltet (`has_discussions: false`, Stand 2026-12-20). Der Link bietet
+  also keinen Ort für Fragen. Entweder Discussions einschalten oder nur auf
+  Issues verweisen; das entscheidet der Repo-Besitzer.
 
 - [ ] **P3 – Emoji-Icons dekorativ auszeichnen.** 🍽️ 📍 🆕 📲 🥡 ⚑ werden
   mitgelesen und rendern plattformabhängig unterschiedlich – mindestens

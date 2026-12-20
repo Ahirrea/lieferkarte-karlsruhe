@@ -173,13 +173,14 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   [`ADR-010`](docs/entscheidungen/ADR-010-pin-grammatik-lieferung-und-geschlossen.md)
   um). Die Pins bleiben zustandslos; gelöst wird die Frage über die
   Ergebnisliste, also in Worten statt in Farbe.
-- [ ] **UI/UX-Feinschliff** – Punkte aus dem Review vom Juli 2026, gesammelt in
-  [`docs/BACKLOG.md`](docs/BACKLOG.md).
+- [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
+  und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - [ ] **Größere UX-Umbauten** als Anforderungen: Ergebnisliste neben der Karte
   (am 2026-08-09 verfeinert und **bereit** — sie wird der barrierefreie Hauptweg
   zu den Daten; die Karte ist heute nicht etwa unzugänglich, sondern stellt 884
   von 894 Tab-Stopps, alle „Marker" genannt), Telefonnummer in der Pipeline,
-  Marker-Clustering — siehe
+  Marker-Clustering und seit dem Review vom 2026-12-20 elf weitere Ideen
+  (A-10 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Manuelle Einträge für Restaurants ohne
