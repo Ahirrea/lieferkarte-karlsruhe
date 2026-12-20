@@ -213,8 +213,8 @@
       z-index: 900;            /* über den Leaflet-Panes/Controls */
       --feed-unten: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem
                          + var(--knoepfe-h, 44px) + 0.5rem);
-      top: auto; right: 0.75rem; bottom: var(--feed-unten);
-      width: min(23rem, calc(100vw - 1.5rem));
+      top: auto; right: calc(0.75rem + var(--liste-b, 0px)); bottom: var(--feed-unten);
+      width: min(23rem, calc(100vw - 1.5rem - var(--liste-b, 0px)));
       max-height: min(60vh, 34rem,
                       calc(100dvh - var(--karte-oben, 6rem) - var(--feed-unten) - 0.75rem));
       display: flex;
@@ -477,6 +477,117 @@
     #feed .sheet-grip,
     .nur-schmal-block { display: none; }
 
+    /* ---- Ergebnisliste (A-2): Teile, die beide Pfade teilen ----
+       `display` steht hier für keinen Knoten der Liste selbst – das
+       entscheiden die beiden Pfad-Blöcke (A-3-Falle: ein gemeinsamer Wert
+       steht später im Dokument und sickert in den anderen Pfad zurück). */
+    #liste .liste-head {
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.5rem 0.45rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    #liste .liste-head h2 { font-size: 0.95rem; margin: 0; white-space: nowrap; }
+    #liste .sheet-count { font-size: 0.75rem; color: var(--muted); }
+    #liste .sheet-close {
+      margin-left: auto;
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+    #liste .sheet-close:hover { background: var(--flaeche-hover); }
+    #liste .liste-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;   /* kein Durchscrollen auf die Karte */
+    }
+    /* Der Deckel-Hinweis steht direkt unter dem Kopf, nicht am Listenende –
+       sonst sähe eine Liste mit 300 von 888 wie ein Fehler aus (A-2,
+       Entscheidung 5). */
+    #liste .liste-hinweis {
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    #liste .liste-hinweis[hidden] { display: none; }
+    .liste-ul { list-style: none; margin: 0; padding: 0; }
+    /* Eine Zeile = ein Knopf mit drei Textzeilen: Name · Entfernung und
+       Adresse (oder Küche) · die drei Zustände in Worten. Die Farbe der
+       Zustände ist Zugabe, das Wort trägt (ADR-009: Farbe nie allein). */
+    .liste-zeile {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: none;
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .liste-zeile:hover { background: var(--flaeche-hover); }
+    .liste-zeile .lz-name { display: block; font-weight: 600; font-size: 0.92rem; line-height: 1.3; }
+    .liste-zeile .lz-meta { display: block; font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+    .liste-zeile .lz-zustand { display: block; font-size: 0.78rem; line-height: 1.35; margin-top: 0.1rem; }
+    .lz-zustand .z-ja { color: var(--zustand-ja); }
+    .lz-zustand .z-nein { color: var(--zustand-nein); }
+    .lz-zustand .z-unbekannt { color: var(--zustand-unbekannt); }
+    .lz-zustand .z-trenner { color: var(--muted); }
+    #liste .liste-leer { padding: 1rem 0.9rem; text-align: center; }
+    #liste .liste-leer[hidden] { display: none; }
+    #liste .liste-leer p { margin: 0 0 0.7rem; font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
+    #liste .liste-leer button {
+      padding: 0.5rem 0.9rem;
+      min-height: 44px;
+      border: 1px solid var(--aktion);
+      background: var(--aktion);
+      color: var(--auf-farbe);
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ---- Über 640 px: Karte und Liste nebeneinander ----
+       Genau das Komplement der Handy-Query unten, damit kein Bruchteil eines
+       Pixels zwischen beiden Pfaden ohne Regel bleibt. Die Panelbreite folgt
+       der Messung in A-2: 256 px bei 641, 307 bei 768, ab 800 px 320. */
+    @media not all and (max-width: 640px) {
+      #kartenbereich {
+        flex: 1 1 auto;
+        display: flex;
+        min-height: 0;
+      }
+      #kartenbereich > #map { min-width: 0; }
+      #liste {
+        flex: 0 0 clamp(16rem, 40vw, 20rem);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--panel);
+        border-left: 1px solid var(--border);
+      }
+      #liste[hidden] { display: none; }
+      #liste .sheet-grip { display: none; }
+      #liste .liste-head { display: flex; }
+      #liste .liste-body { display: block; }
+    }
+
     /* ---- Karten-Control „In meiner Nähe" (beide Breiten) ----
        Geschwister von #map, deshalb sieht Leaflet seine Events nie. Sitzt
        oberhalb der Fußzeile *und* oberhalb von Leaflets Attribution-Control
@@ -484,10 +595,11 @@
     #mapControls {
       position: fixed;
       z-index: 930;                /* unter der Bedienzeile, über Leaflet (800) */
-      right: calc(0.75rem + env(safe-area-inset-right, 0px));
+      right: calc(0.75rem + var(--liste-b, 0px) + env(safe-area-inset-right, 0px));
       bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem);
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 0.5rem;
       pointer-events: none;
     }
@@ -517,7 +629,8 @@
     /* `display` wird hier bewusst NICHT gesetzt – das entscheidet die
        Desktop-Regel oben (none) bzw. die Media-Query unten (flex). */
     #filterPanel .sheet-grip,
-    #feed .sheet-grip {
+    #feed .sheet-grip,
+    #liste .sheet-grip {
       flex: 0 0 auto;
       align-items: center;
       justify-content: center;
@@ -657,8 +770,13 @@
          Nicht modal: kein Scrim, kein Fokus-Käfig. Die Filter wirken sofort,
          man *soll* die Karte dahinter sehen. Jedes Sheet endet oberhalb der
          Fußzeile – Vollbild endet dort, wo die Attribution beginnt. */
+      /* Die Hülle löst sich auf: #map ist wieder Flex-Kind von body, und die
+         Liste wird ein Sheet wie Filter und Feed (A-2). */
+      #kartenbereich { display: contents; }
+
       #filterPanel,
-      #feed {
+      #feed,
+      #liste {
         position: fixed;
         z-index: 1000;
         /* #filterPanel liegt im DOM in `header`, und das ist pointer-events:
@@ -684,7 +802,8 @@
          laufen kann; `visibility: hidden` nimmt es aus Fokus und Screenreader
          – das `hidden`-Attribut bleibt die Quelle der Wahrheit im JS. */
       #filterPanel[hidden],
-      #feed[hidden] {
+      #feed[hidden],
+      #liste[hidden] {
         display: flex;
         transform: translateY(100%);
         visibility: hidden;
@@ -692,12 +811,17 @@
       }
       /* Während des Wischens führt das JS die Bewegung – ohne Nachlauf. */
       #filterPanel.sheet-dragging,
-      #feed.sheet-dragging { transition: none; }
+      #feed.sheet-dragging,
+      #liste.sheet-dragging { transition: none; }
 
       /* Die Selektoren tragen #filterPanel/#feed, weil die Desktop-Regeln
          oben dieselbe Spezifität haben – ohne ID gewönne dort `contents`. */
       #filterPanel .sheet-grip,
-      #feed .sheet-grip { display: flex; }
+      #feed .sheet-grip,
+      #liste .sheet-grip { display: flex; }
+      #liste .liste-head { display: flex; padding: 0 0.5rem 0.5rem 0.9rem; touch-action: none; }
+      #liste .liste-head h2 { font-size: 1rem; }
+      #liste .liste-body { display: block; }
       #filterPanel .sheet-head,
       #feed .feed-head {
         flex: 0 0 auto;
@@ -793,8 +917,8 @@
     /* Bewegung aus: die Sheets erscheinen ohne Nachlauf (die Position ändert
        sich, nur die Animation entfällt). */
     @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-      #filterPanel, #feed,
-      #filterPanel[hidden], #feed[hidden] { transition-duration: 0s; }
+      #filterPanel, #feed, #liste,
+      #filterPanel[hidden], #feed[hidden], #liste[hidden] { transition-duration: 0s; }
     }
 
     /* Fokus muss über beliebigen Kartenkacheln sichtbar bleiben – über dem
@@ -804,9 +928,18 @@
     #mapControls button:focus-visible,
     .sheet-grip:focus-visible,
     .sheet-head h2:focus-visible,
-    .feed-head h2:focus-visible {
+    .feed-head h2:focus-visible,
+    #liste .sheet-close:focus-visible,
+    #liste .liste-leer button:focus-visible {
       outline: 2px solid var(--aktion);
       outline-offset: 2px;
+    }
+    /* Die Zeilen liegen auf weißem Grund und füllen die Panelbreite – der Ring
+       sitzt deshalb innen, sonst schneidet ihn der scrollende Körper ab. */
+    .liste-zeile:focus-visible {
+      outline: 2px solid var(--aktion);
+      outline-offset: -2px;
+      background: var(--flaeche-hover);
     }
   </style>
 </head>
@@ -897,17 +1030,50 @@
     <button type="button" class="banner-close" id="bannerClose" aria-label="Hinweis schließen" title="Hinweis schließen">×</button>
   </div>
 
-  <div id="map">
-    <div class="loading" id="loading">Lade Restaurants …</div>
-    <div id="empty" hidden>
-      <p id="emptyText"></p>
-      <button type="button" id="emptyReset">Alle Restaurants zeigen</button>
+  <!-- Karte und Ergebnisliste (A-2, ADR-013). Über 640 px eine Zeile: die
+       Liste steht als Panel rechts neben der Karte und nimmt ihr Breite weg.
+       Unter 640 px ist diese Hülle `display: contents`, die Karte bleibt das
+       Vollbild, und die Liste ist ein Bottom Sheet wie Filter und Feed. -->
+  <div id="kartenbereich">
+    <div id="map">
+      <div class="loading" id="loading">Lade Restaurants …</div>
+      <div id="empty" hidden>
+        <p id="emptyText"></p>
+        <button type="button" id="emptyReset">Alle Restaurants zeigen</button>
+      </div>
     </div>
+
+    <!-- Geschwister von #map, nicht Kind (ADR-008): Leaflet sieht die Klicks
+         und das Scrollen in der Liste nie. Die Liste ist der barrierefreie
+         Hauptweg zu den Daten – die Marker stehen nicht mehr in der Tab-Kette
+         (ADR-013). -->
+    <aside id="liste" hidden aria-labelledby="listeTitle">
+      <button type="button" class="sheet-grip" data-sheet-close="liste" aria-label="Liste schließen"><span></span></button>
+      <div class="sheet-head liste-head">
+        <h2 id="listeTitle" tabindex="-1">Ergebnisliste</h2>
+        <!-- Still: die vorgelesene Trefferzahl ist #count (role=status). -->
+        <span class="sheet-count" id="listeCount" aria-hidden="true"></span>
+        <button type="button" class="sheet-close" data-sheet-close="liste" aria-label="Liste schließen">✕</button>
+      </div>
+      <p class="liste-hinweis" id="listeHinweis" hidden></p>
+      <div class="liste-body" id="listeBody">
+        <ul class="liste-ul" id="listeUl" aria-labelledby="listeTitle"></ul>
+        <div class="liste-leer" id="listeLeer" hidden>
+          <p id="listeLeerText"></p>
+          <button type="button" id="listeLeerKnopf"></button>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <!-- Karten-Control: Geschwister von #map, nicht Kind. Sitzt oberhalb der
-       Fußzeile und oberhalb von Leaflets Attribution-Control unten rechts. -->
+       Fußzeile und oberhalb von Leaflets Attribution-Control unten rechts –
+       auf dem Desktop links neben der offenen Liste (--liste-b). -->
   <div id="mapControls">
+    <button id="listeToggle" type="button" aria-expanded="false" aria-controls="liste"
+            aria-label="Ergebnisliste" title="Ergebnisliste">
+      <span aria-hidden="true">☰</span><span class="btn-text"> Liste</span>
+    </button>
     <button id="nearMe" type="button" aria-label="Restaurants in meiner Nähe zeigen" title="In meiner Nähe">
       <span aria-hidden="true">📍</span><span class="btn-text"> In meiner Nähe</span>
     </button>
@@ -979,6 +1145,15 @@
     const $moreStand = document.getElementById("moreStand");
     const $mapControls = document.getElementById("mapControls");
     const $map = document.getElementById("map");
+    const $liste = document.getElementById("liste");
+    const $listeToggle = document.getElementById("listeToggle");
+    const $listeCount = document.getElementById("listeCount");
+    const $listeHinweis = document.getElementById("listeHinweis");
+    const $listeBody = document.getElementById("listeBody");
+    const $listeUl = document.getElementById("listeUl");
+    const $listeLeer = document.getElementById("listeLeer");
+    const $listeLeerText = document.getElementById("listeLeerText");
+    const $listeLeerKnopf = document.getElementById("listeLeerKnopf");
 
     // Zwei Layout-Pfade: unter 640 px liegt die Bedienung als Overlay über der
     // Karte, darüber bleibt der bisherige Aufbau (ADR-008). Jede UI-Änderung
@@ -1007,6 +1182,12 @@
       // wächst nicht über die Oberkante der Karte hinaus.
       root.setProperty("--knoepfe-h", Math.ceil($mapControls.getBoundingClientRect().height) + "px");
       root.setProperty("--karte-oben", Math.ceil($map.getBoundingClientRect().top) + "px");
+      // Breite des offenen Listen-Panels (A-2): #mapControls und #feed sind
+      // rechts verankert und rücken um genau diese Breite nach links, damit
+      // sie über der Karte liegen und nicht über der Liste. Unter 640 px ist
+      // die Liste ein Sheet und nimmt keine Breite – dann 0.
+      root.setProperty("--liste-b",
+        (!isNarrow() && !$liste.hidden) ? Math.ceil($liste.getBoundingClientRect().width) + "px" : "0px");
     }
     window.addEventListener("resize", measureChrome);
     if (window.ResizeObserver) {
@@ -1500,19 +1681,30 @@
     // Feed-Eintrag anspringen: Karte zentrieren und ein Popup öffnen – auch
     // wenn der Marker gerade weggefiltert ist (z. B. ohne delivery=yes) oder
     // das Restaurant nicht mehr gelistet ist.
-    function focusPlace(placeId) {
+    function focusPlace(placeId, herkunft) {
       const item = (feedItems || []).find(it => it.placeId === placeId);
       const r = restaurants.find(x => x.placeId === placeId);
       const lat = r ? r.lat : (item && item.lat);
       const lng = r ? r.lng : (item && item.lng);
       if (lat == null || lng == null) return;
+      // Aus der Liste heraus: die folgenden `moveend` (setView und das
+      // Autopan des Popups) dürfen die Liste nicht neu sortieren – sonst
+      // springt die eben angeklickte Zeile unter dem Finger weg (A-2).
+      if (herkunft === "liste") listeSortierSperre = true;
       map.setView([lat, lng], 17);
       const html = r
         ? popupHtml(r)
         : `<div class="popup-name">${esc(item.name)}</div>` +
           `<div class="popup-addr">${esc(item.address || "")}</div>` +
           `<span class="badge badge-status">nicht mehr in OpenStreetMap gelistet</span>`;
-      L.popup(POPUP_OPTS).setLatLng([lat, lng]).setContent(html).openOn(map);
+      const popup = L.popup(POPUP_OPTS).setLatLng([lat, lng]).setContent(html).openOn(map);
+      if (herkunft === "liste") {
+        // Auf schmalen Displays verdeckt das Sheet die Karte – zu, ohne den
+        // Fokus an den Auslöser zurückzugeben: er gehört jetzt ins Popup.
+        if (isNarrow() && openSheetName === "liste") closeSheet("liste", false);
+        fokusInsPopup(popup, placeId);
+        return;
+      }
       // Auf schmalen Displays verdeckt das Sheet die Karte – dann schließen.
       // Der Fokus geht danach an die Karte statt ins Nichts (der Auslöser wäre
       // hier die falsche Adresse: man will jetzt den Marker sehen).
@@ -1526,7 +1718,26 @@
       }
     }
 
-    // ---- Sheet-Mechanik (Filter und Feed, eine Implementierung) ----------
+    // Der Fokus wandert ins Popup (A-2, Entscheidung 4): Leaflets popupPane
+    // liegt im DOM vor der Liste, ohne diesen Schritt wäre der Bestell-Link
+    // nur rückwärts erreichbar. Schließt sich das Popup, kehrt der Fokus zur
+    // Zeile zurück, statt auf <body> zu fallen.
+    function fokusInsPopup(popup, placeId) {
+      const el = popup.getElement && popup.getElement();
+      const inhalt = el && el.querySelector(".leaflet-popup-content");
+      if (!inhalt) return;
+      inhalt.setAttribute("tabindex", "-1");
+      inhalt.focus({ preventScroll: true });
+      popup.once("remove", () => {
+        const weg = document.activeElement === document.body ||
+          !document.activeElement || (el && el.contains(document.activeElement));
+        if (!weg) return;
+        const zeile = $listeUl.querySelector(`[data-place="${CSS.escape(placeId)}"]`);
+        if (zeile && zeile.getClientRects().length) zeile.focus({ preventScroll: true });
+      });
+    }
+
+    // ---- Sheet-Mechanik (Filter, Feed, Liste – eine Implementierung) ------
     // Bewusst **nicht modal**: role="dialog" + aria-labelledby, aber kein
     // aria-modal, kein Scrim und kein Fokus-Käfig. Die Filter wirken sofort,
     // man *soll* die Karte dahinter sehen und weiter bedienen können – ein
@@ -1540,20 +1751,49 @@
                 head: document.getElementById("filterTitle") },
       feed:   { name: "feed",   el: $feed,        toggle: $feedToggle,
                 head: document.getElementById("feedTitle") },
+      liste:  { name: "liste",  el: $liste,       toggle: $listeToggle,
+                head: document.getElementById("listeTitle") },
     };
     let openSheetName = null;
+    // Über 640 px ist die Liste kein Sheet, sondern ein Panel mit eigenem
+    // Zustand; offen ist der Startzustand (A-2, Entscheidung 7). Flüchtig wie
+    // alle Sheets: kein localStorage, kein URL-Parameter (ADR-008).
+    let listePanelOffen = true;
 
-    // Nur eines gleichzeitig. `null` schließt beide.
+    // Nur eines gleichzeitig. `null` schließt alle.
     function openSheet(name) {
       for (const s of Object.values(SHEETS)) {
         const on = s.name === name;
-        // Über 640 px ist #filterPanel kein Sheet, sondern die inline
-        // sichtbare Chip-Reihe – dort darf es nie versteckt werden.
-        s.el.hidden = (s.name === "filter" && !isNarrow()) ? false : !on;
+        if (!isNarrow()) {
+          // Über 640 px ist #filterPanel kein Sheet, sondern die inline
+          // sichtbare Chip-Reihe – dort darf es nie versteckt werden.
+          if (s.name === "filter") { s.el.hidden = false; continue; }
+          // … und die Liste ein Panel, das der Feed nicht schließt.
+          if (s.name === "liste") continue;
+        }
+        s.el.hidden = !on;
         s.toggle.setAttribute("aria-expanded", on ? "true" : "false");
       }
       openSheetName = name;
       if (name) SHEETS[name].head.focus();
+      if (name === "liste") renderListe();
+    }
+
+    // Desktop: das Panel ein- oder ausblenden. Die Karte ändert dabei ihre
+    // Breite – Leaflet merkt das nicht von selbst (es hört nur auf
+    // window.resize), ohne invalidateSize stünden Kacheln und Mitte falsch.
+    function setListePanel(offen, fokus = true) {
+      listePanelOffen = offen;
+      $liste.hidden = !offen;
+      $listeToggle.setAttribute("aria-expanded", offen ? "true" : "false");
+      measureChrome();
+      map.invalidateSize();
+      if (offen) {
+        renderListe();
+        if (fokus) SHEETS.liste.head.focus();
+      } else if (fokus) {
+        $listeToggle.focus();
+      }
     }
 
     // Schließen gibt den Fokus an den Auslöser zurück (Backlog P3).
@@ -1565,16 +1805,20 @@
     }
 
     function toggleSheet(name) {
+      if (name === "liste" && !isNarrow()) { setListePanel(!listePanelOffen); return; }
       if (openSheetName === name) closeSheet(name);
       else openSheet(name);
     }
 
     $filterToggle.addEventListener("click", () => toggleSheet("filter"));
     $feedToggle.addEventListener("click", () => toggleSheet("feed"));
+    $listeToggle.addEventListener("click", () => toggleSheet("liste"));
     // Griff und ✕ tragen beide data-sheet-close.
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-sheet-close]");
-      if (btn) closeSheet(btn.dataset.sheetClose);
+      if (!btn) return;
+      if (btn.dataset.sheetClose === "liste" && !isNarrow()) setListePanel(false);
+      else closeSheet(btn.dataset.sheetClose);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && openSheetName) closeSheet(openSheetName);
@@ -1626,6 +1870,28 @@
     function applyLayout() {
       const narrow = isNarrow();
       $filterToggle.hidden = !narrow;
+      // Die Liste: unter 640 px ein Sheet (role=dialog, Start zu), darüber
+      // ein Panel mit eigenem Zustand. Ein offenes Sheet wird beim Wechsel
+      // zum offenen Panel; ein offenes Panel wird unter 640 px nicht von
+      // selbst zum Sheet – dort ist „zu" der Startzustand (ADR-008).
+      const listeHatteFokus = $liste.contains(document.activeElement);
+      if (narrow) {
+        $liste.setAttribute("role", "dialog");
+        if (openSheetName !== "liste") {
+          $liste.hidden = true;
+          $listeToggle.setAttribute("aria-expanded", "false");
+          if (listeHatteFokus) $listeToggle.focus();
+        }
+      } else {
+        $liste.removeAttribute("role");
+        if (openSheetName === "liste") {
+          openSheetName = null;
+          listePanelOffen = true;
+        }
+        $liste.hidden = !listePanelOffen;
+        $listeToggle.setAttribute("aria-expanded", listePanelOffen ? "true" : "false");
+        if (listePanelOffen) renderListe();
+      }
       if (narrow) {
         $filterPanel.setAttribute("role", "dialog");
         $filterPanel.setAttribute("aria-labelledby", "filterTitle");
@@ -1643,12 +1909,18 @@
         if (hadFocus) $fDelivery.focus();
       }
       measureChrome();
+      // Die Kartenbreite hat sich mit dem Panel geändert.
+      map.invalidateSize();
     }
     mqNarrow.addEventListener("change", applyLayout);
 
     $feedBody.addEventListener("click", (e) => {
       const btn = e.target.closest(".feed-item");
       if (btn) focusPlace(btn.dataset.place);
+    });
+    $listeUl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".liste-zeile");
+      if (btn) focusPlace(btn.dataset.place, "liste");
     });
 
     // ---- Filterzustand ----------------------------------------------------
@@ -1707,7 +1979,7 @@
       const f = currentFilters();
       const cuisine = $cuisine.value;
       layer.clearLayers();
-      let shown = 0;
+      const treffer = [];
 
       for (const r of restaurants) {
         if (r.lat == null || r.lng == null) continue;
@@ -1731,18 +2003,161 @@
         // Vorauswahl trifft der Filter. Wer die Pins wieder einfärben will,
         // braucht einen neuen ADR – nicht einen Patch an dieser Zeile.
         //
+        // Die beiden Optionen sind **keine** Optik, sondern die benannte
+        // Ausnahme aus ADR-013: die Marker verlassen die Tab-Kette. Vorher
+        // stellten sie 888 von 897 Tab-Stopps, alle „Marker" genannt, und der
+        // Inhalt des eigenen Popups lag so viele Tabs entfernt, wie es Treffer
+        // gab. Der Tastaturweg ist jetzt die Ergebnisliste. Wer die Optionen
+        // „aufräumt", öffnet still wieder 888 Stopps.
+        //
         // Popup faul bauen (R7): ohne Filter sind das 885 Marker, und für jeden
         // vorab das komplette HTML samt openStateNow()-Parsing zu erzeugen war
         // der teuerste Teil von render(). Leaflet akzeptiert eine Funktion und
         // ruft sie erst beim Öffnen auf.
-        L.marker([r.lat, r.lng]).bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
-        shown++;
+        L.marker([r.lat, r.lng], { keyboard: false, alt: "" })
+          .bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
+        treffer.push(r);
       }
+      const shown = treffer.length;
+      listeTreffer = treffer;
+      // Ein Filterwechsel ist eine neue Frage – die Liste darf neu sortieren.
+      listeSortierSperre = false;
       updateCount(shown, restaurants.length);
       $reset.hidden = !anyFilterActive();
       updateEmptyState(shown);
+      renderListe();
       writeUrlState();
     }
+
+    // ---- Ergebnisliste (A-2, ADR-013) ------------------------------------
+    // Dieselben Treffer wie die Karte, nach Entfernung zur Kartenmitte
+    // sortiert, mit den drei Zuständen in Worten. Keine eigene Filterlogik:
+    // die Liste bekommt, was render() schon ausgewählt hat – eine zweite
+    // Auswertung würde auseinanderlaufen (die Falle aus ADR-004).
+    //
+    // Höchstens 300 Zeilen – eine Entscheidung der Produktverantwortung gegen
+    // die Empfehlung der Anforderung (A-2, Entscheidung 5). Mit der
+    // Entfernungssortierung ist der Deckel ein Radius, und die Liste nennt
+    // den Unterschied zu #count selbst, mit gerechneten Zahlen.
+    const LISTE_MAX = 300;
+    let listeTreffer = [];
+    // Gesetzt nach einem Zeilenklick: die folgenden moveend-Ereignisse
+    // (setView, Autopan des Popups) sortieren nicht neu. Aufgehoben, sobald
+    // jemand die Karte selbst bewegt, ein Filter wechselt oder „In meiner
+    // Nähe" springt.
+    let listeSortierSperre = false;
+
+    function listeSichtbar() {
+      return isNarrow() ? openSheetName === "liste" : listePanelOffen;
+    }
+
+    // Großkreis-Entfernung in Kilometern (Haversine). Eigene Rechnung statt
+    // map.distance(): kein LatLng-Objekt je Restaurant, und die Liste hängt
+    // nicht an Leaflet.
+    function entfernungKm(a, b) {
+      const rad = Math.PI / 180;
+      const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+      const h = Math.sin(dLat / 2) ** 2 +
+        Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+      return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    const KM_FMT = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    // Unter 1 km in Metern (auf 10 m), darüber in km mit einer Stelle.
+    function fmtEntfernung(km) {
+      return km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${KM_FMT.format(km)} km`;
+    }
+    // Für „weiter als …": abrunden, damit die Aussage stimmt.
+    function fmtRadius(km) {
+      return km < 1 ? `${Math.floor(km * 100) * 10} m` : `${KM_FMT.format(Math.floor(km * 10) / 10)} km`;
+    }
+
+    // Die drei Zustände als Worte. „unbekannt" ist nie „nein" (ADR-007), eine
+    // fehlende oder nicht auswertbare Öffnungszeit nie „geschlossen" (ADR-004).
+    function zustandHtml(r) {
+      const jaNein = (label, v) => v === true
+        ? `<span class="z-ja">${label}: ja</span>`
+        : v === false
+          ? `<span class="z-nein">${label}: nein</span>`
+          : `<span class="z-unbekannt">${label}: unbekannt</span>`;
+      const offen = r.openingHours ? openStateNow(r.openingHours) : null;
+      const teile = [
+        jaNein("Lieferung", r.delivery),
+        jaNein("Abholung", r.takeaway),
+        offen === true ? `<span class="z-ja">jetzt geöffnet</span>`
+          : offen === false ? `<span class="z-nein">jetzt geschlossen</span>`
+          : `<span class="z-unbekannt">Öffnungszeit unbekannt</span>`,
+      ];
+      if (r.businessStatus && r.businessStatus !== "OPERATIONAL") {
+        teile.push(`<span class="z-nein">${r.businessStatus === "CLOSED_TEMPORARILY"
+          ? "vorübergehend geschlossen" : "dauerhaft geschlossen"}</span>`);
+      }
+      return teile.join(`<span class="z-trenner"> · </span>`);
+    }
+
+    // Zweite Zeile: Entfernung, dann Adresse → Küchenstil → nichts weiter
+    // (A-2, Entscheidung 6). Nie „Adresse nicht hinterlegt" als Dauertext.
+    function zeileMeta(r, km) {
+      const zweites = r.address || cuisinesOf(r).map(cuisineLabel).join(", ");
+      return [fmtEntfernung(km), zweites].filter(Boolean).join(" · ");
+    }
+
+    function renderListe() {
+      if (!listeSichtbar() || !restaurants.length) return;
+      const n = listeTreffer.length;
+      $listeCount.textContent = n === 1 ? "1 Treffer" : `${n} Treffer`;
+
+      if (!n) {
+        // Derselbe Text und derselbe Ausweg wie #empty über der Karte.
+        $listeUl.innerHTML = "";
+        $listeHinweis.hidden = true;
+        $listeLeerText.textContent = $emptyText.textContent;
+        $listeLeerKnopf.textContent = $emptyReset.textContent;
+        $listeLeer.hidden = false;
+        return;
+      }
+      $listeLeer.hidden = true;
+
+      const c = map.getCenter();
+      const mitte = { lat: c.lat, lng: c.lng };
+      const sortiert = listeTreffer
+        .map(r => ({ r, km: entfernungKm(mitte, r) }))
+        .sort((a, b) => a.km - b.km);
+      const zeigen = sortiert.length > LISTE_MAX ? sortiert.slice(0, LISTE_MAX) : sortiert;
+
+      if (sortiert.length > LISTE_MAX) {
+        $listeHinweis.textContent =
+          `Die ${LISTE_MAX} nächstgelegenen von ${sortiert.length} Treffern – die übrigen ` +
+          `liegen weiter als ${fmtRadius(zeigen[zeigen.length - 1].km)} von der Kartenmitte entfernt.`;
+        $listeHinweis.hidden = false;
+      } else {
+        $listeHinweis.hidden = true;
+      }
+
+      let html = "";
+      for (const { r, km } of zeigen) {
+        html +=
+          `<li><button type="button" class="liste-zeile" data-place="${esc(r.placeId)}">` +
+          `<span class="lz-name">${esc(r.name)}</span>` +
+          `<span class="lz-meta">${esc(zeileMeta(r, km))}</span>` +
+          `<span class="lz-zustand">${zustandHtml(r)}</span>` +
+          `</button></li>`;
+      }
+      $listeUl.innerHTML = html;
+    }
+
+    // Neu sortieren, wenn die Karte bewegt wurde – außer die Bewegung kam aus
+    // einem Zeilenklick.
+    map.on("moveend", () => {
+      if (listeSortierSperre) return;
+      renderListe();
+    });
+    // Eigene Bewegung der Karte hebt die Sperre auf (Ziehen, Rad, Tasten,
+    // Zoom-Knöpfe – alles beginnt mit einem dieser Ereignisse im Container).
+    for (const typ of ["pointerdown", "wheel", "keydown"]) {
+      $map.addEventListener(typ, () => { listeSortierSperre = false; }, { passive: true });
+    }
+    $listeLeerKnopf.addEventListener("click", emptyAction);
 
     // Die Trefferzahl steht an zwei Orten und darf nie auseinanderlaufen:
     // #count bleibt der vorgelesene Volltext (role=status, aria-live) und ist
@@ -1860,6 +2275,8 @@
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const here = [pos.coords.latitude, pos.coords.longitude];
+          // Die Liste sortiert jetzt ab der eigenen Position (A-2).
+          listeSortierSperre = false;
           map.setView(here, 14);
           if (meMarker) map.removeLayer(meMarker);
           // Fallback-Literal: bewusst dieselbe Farbe wie --marke – wer die
