@@ -308,6 +308,17 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   dem Design-Teil desselben Reviews). Unter 640 px per CSS auf 44 px heben
   (`.leaflet-touch .leaflet-bar a`, `.leaflet-popup-close-button`); die
   Selektoren brauchen genug Spezifität gegen `leaflet.css`, siehe F2.
+- [ ] **Helle 1-px-Linien zwischen Kachelreihen (Desktop).** Auf den
+  A-2-Screenshots vom 2026-12-20 (1280 × 800, `deviceScaleFactor: 2`, echte
+  Kacheln) liegen über die ganze Kartenbreite zwei aufgehellte Gerätepixel-Zeilen
+  im Abstand von genau 512 Gerätepixeln (= 256 CSS-px, eine Kachelhöhe) — mittlere
+  Helligkeit 241 bzw. 244 gegen 206–211 der Nachbarzeilen. **Nicht durch A-2
+  oder F1:** sie stehen an denselben Stellen auf dem Stand vor beiden und auch
+  mit `isolation: auto`. Vermutung, ungeprüft: `#map` beginnt auf dem Desktop
+  bei einer krummen Höhe (Kopfzeile 102,95 px), und Chromium rundet die
+  Kachelkanten beim Zusammensetzen auseinander. Erst klären, ob das auf echten
+  Geräten mit Faktor 2 überhaupt sichtbar ist, dann ggf. die Kopfhöhe ganzzahlig
+  machen.
 - [ ] **F7b – Kachel-Adresse ohne die Subdomains a/b/c.** `L.tileLayer` lädt von
   `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Die Tile Usage Policy der
   OSMF nennt als Adresse nur `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
@@ -357,6 +368,15 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   `parseIntervals()` bereits geparst; die Zusatzinfo entscheidet, ob jemand bleibt.
 
 ## Datenqualität nachsehen
+
+- [ ] **PRD-Abdeckungszahlen auffrischen.** `docs/PRD.md` („Abdeckungsrealität")
+  nennt den Stand vom 2026-07-26 (885 Restaurants). Nachgemessen am 2026-12-20
+  (aus [A-2](./anforderungen/A-2-ergebnisliste.md), dort als Aufgabe
+  hierher verwiesen): **888** Restaurants · `delivery` 67 ja / 44 nein / 777
+  unbekannt (12,5 % getaggt) · `takeaway` 243 / 8 / 637 (28,3 % getaggt) ·
+  `cuisine` 709 · `opening_hours` 752 · Website 534 · ohne Adresse 217. Im PRD
+  ändern sich nur die Zahlen, keine Aussage; die „7 %" dort meinen wie im
+  Filter-Hinweis „ja", nicht „getaggt" (siehe F6).
 
 - [x] **Küchenstil: Abdeckung prüfen.** ✅ **Erledigt — die Datenlage hat sich
   selbst geklärt.** Die `cuisine`-Pipeline ist
@@ -408,5 +428,10 @@ aktuelle Kompromiss nicht mehr reicht:
 > [A-3](./anforderungen/A-3-header-umbau.md) mit. **R13** war mit
 > [A-5](./anforderungen/A-5-pins-nach-zustand.md) erledigt und ist mit deren
 > Rückbau ([ADR-011](./entscheidungen/ADR-011-pins-wieder-einheitlich.md))
-> **wieder offen** — künftig zu lösen über
-> [A-2](./anforderungen/A-2-ergebnisliste.md), nicht erneut über die Pins.
+> ~~**wieder offen** — künftig zu lösen über
+> [A-2](./anforderungen/A-2-ergebnisliste.md), nicht erneut über die Pins~~.
+> **R6 und R13 sind seit dem 2026-12-20 mit
+> [A-2](./anforderungen/A-2-ergebnisliste.md) erledigt:** die Ergebnisliste
+> nennt die Zustände in Worten (auf dem Desktop ohne Antippen), und die Marker
+> haben die Tab-Kette verlassen (897 → 10 Tab-Stopps am Handy,
+> [ADR-013](./entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md)).

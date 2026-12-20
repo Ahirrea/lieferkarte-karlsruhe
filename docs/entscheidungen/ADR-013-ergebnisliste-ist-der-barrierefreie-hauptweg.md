@@ -1,6 +1,6 @@
 # ADR-013: Die Ergebnisliste ist der barrierefreie Hauptweg — die Karte wird für Tastatur und Screenreader dekorativ
 
-**Status:** vorgeschlagen
+**Status:** akzeptiert
 **Datum:** 2026-08-09
 
 ## Kontext

@@ -24,7 +24,7 @@ Reihenfolge = was als Nächstes sinnvoll wäre. Kein Zeitplan.
 | Nr. | Anforderung | Status | Worum es geht |
 |---|---|---|---|
 | A-1 | [Standardfilter entschärfen](./A-1-standardfilter-entschaerfen.md) | 🏁 erledigt | Entschieden am 2026-07-25 gegen die Empfehlung: Default ist **„Liefert jetzt"** (Lieferung **und** jetzt geöffnet) — die Karte ist ein Jetzt-Werkzeug, kein Verzeichnis ([ADR-007](../entscheidungen/ADR-007-standardfilter-liefert-jetzt.md)). Dazu Chips statt Checkboxen, eigener Abholung-Filter, „unbekannt"-Badges, Leerzustand. |
-| A-2 | [Ergebnisliste neben der Karte](./A-2-ergebnisliste.md) | 🚧 in Umsetzung | Verfeinert am 2026-08-09: dieselben gefilterten Restaurants als Liste — mobil Bottom Sheet, auf dem Desktop dauerhaft neben der Karte (75 % Kartenbreite bei 1280 px), sortiert nach Entfernung zur Kartenmitte, Zustände in Worten ([ADR-013](../entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md)). Der Ausgangstext ist widerlegt: die Karte ist **nicht** leer für die Tastatur, sondern **884 von 894 Tab-Stopps** — alle „Marker" genannt, und der Bestell-Link im offenen Popup liegt 884 Tabs entfernt. Die Marker verlassen dafür die Tab-Kette. Löst R6 **und** R13. |
+| A-2 | [Ergebnisliste neben der Karte](./A-2-ergebnisliste.md) | 🏁 erledigt | Umgesetzt am 2026-12-20 wie verfeinert, nach Nachmessung (888 Restaurants, Radius beim 300. Treffer 1,64 statt 1,72 km, keine Weiche gekippt): Tab-Stopps ohne Filter 897 → **10** (Handy, Sheet zu) bzw. 901 → **315** (Desktop), vom Listeneintrag ein Tab bis zum Bestell-Link, 300 Zeilen in 13,5 ms bei 4× Drosselung. [ADR-013](../entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md) jetzt `akzeptiert`. Verfeinert am 2026-08-09: dieselben gefilterten Restaurants als Liste — mobil Bottom Sheet, auf dem Desktop dauerhaft neben der Karte (75 % Kartenbreite bei 1280 px), sortiert nach Entfernung zur Kartenmitte, Zustände in Worten ([ADR-013](../entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md)). Der Ausgangstext ist widerlegt: die Karte ist **nicht** leer für die Tastatur, sondern **884 von 894 Tab-Stopps** — alle „Marker" genannt, und der Bestell-Link im offenen Popup liegt 884 Tabs entfernt. Die Marker verlassen dafür die Tab-Kette. Löst R6 **und** R13. |
 | A-3 | [Karte im Vollbild: Overlay + Bottom Sheets](./A-3-header-umbau.md) | 🏁 erledigt | Umgesetzt am 2026-07-26 gegen die Empfehlung, wie entschieden: **Karten-Overlay ohne Header** unter 640 px ([ADR-008](../entscheidungen/ADR-008-karte-im-vollbild-overlay-und-sheets.md), jetzt `akzeptiert`). Bedienzeile 205,7 px → **68 px**, Karte 70,9 % → **96,6 %** (360 px: 62,3 % → 96,1 %), alle Bedienelemente **44 px** statt 32,4 px. Filter und Feed sind Bottom Sheets mit gemeinsamer Mechanik. R2/R3/R4 und zwei P3-Punkte mit erledigt. |
 | A-4 | [Farbsystem entflechten](./A-4-farbsystem.md) | 🏁 erledigt | Umgesetzt am 2026-07-25: drei Token-Ebenen **Marke / Interaktion / Zustand** ([ADR-009](../entscheidungen/ADR-009-farbrollen-marke-aktion-zustand.md)). `--accent` (fünf Rollen) und `--ok` (zwei) sind weg, kein Farbwert liegt mehr außerhalb von `:root`, „geschlossen" ist Slate statt Rot, „unbekannt" ein gestrichelter Umriss, alle Kontrastpaare ≥ 4,5:1. Entblockt A-5 und liefert A-3 die Tokens. |
 | A-5 | [Pins nach Zustand unterscheiden](./A-5-pins-nach-zustand.md) | 🗑 verworfen | Am 2026-07-26 umgesetzt (~~[ADR-010](../entscheidungen/ADR-010-pin-grammatik-lieferung-und-geschlossen.md)~~: Farbe + Strichart = Lieferung, Größe + Füllstärke = geschlossen) und **am selben Tag zurückgenommen** — die Kreise sahen schlechter aus als die blauen Tropfen ([ADR-011](../entscheidungen/ADR-011-pins-wieder-einheitlich.md)). Im Standardbild waren alle 53 Pins ohnehin identisch, aufgeweitet 774 von 885 „unbekannt". Die Messwerte in der Datei bleiben gültig; **R13 ist wieder offen** und wandert zu A-2. |
@@ -53,7 +53,7 @@ A-1 (Standardfilter) 🏁 ─┬──►  A-5 (Pins nach Zustand) 🗑 ◄─�
                          │     durch ADR-011 versperrt, geclustert wird ab 300
                          └──►  A-8 (Filter in der URL) 🏁 mitgebaut
 
-A-4 (Farbsystem) 🏁 ──────────►  A-3 (Overlay + Sheets) 🏁 ──►  A-2 (Ergebnisliste) ✅
+A-4 (Farbsystem) 🏁 ──────────►  A-3 (Overlay + Sheets) 🏁 ──►  A-2 (Ergebnisliste) 🏁
                                  erbt die Tokens               erbt die Sheet-Mechanik
                                                                — und erbt von A-5 🗑
                                                                den Befund R13 selbst
@@ -87,20 +87,23 @@ hatte die Pin-Grammatik auf zwei Achsen festgelegt;
 weil die Kreise schlechter aussahen als Leaflets blaue Tropfen — im Standardbild
 waren die 53 sichtbaren Pins ohnehin identisch. Die Pin-Achsen sind seither
 **geschlossen, nicht frei**: sie überhaupt wieder zu belegen — farbig, über die
-Größe, ganz oder teilweise — braucht einen neuen ADR. Damit sind **vier der
+Größe, ganz oder teilweise — braucht einen neuen ADR. Damit sind ~~**vier der
 zwanzig Anforderungen erledigt**; offen sind A-2 und A-6 (beide verfeinert,
-warten auf Freigabe) sowie A-7, A-9 und A-10 bis A-20 (noch Ideen), verworfen
-ist A-5.
+warten auf Freigabe)~~ seit dem 2026-12-20 **fünf der zwanzig Anforderungen
+erledigt** (A-2 dazu); offen sind A-6 (verfeinert, wartet auf Freigabe) sowie
+A-7, A-9 und A-10 bis A-20 (noch Ideen), verworfen ist A-5.
 
-**Befund R13 ist damit wieder offen** („welche Restaurants liefern / geöffnet
-sind, ist nur nach Antippen sichtbar") — und wird nicht erneut über die Pins
-gelöst, sondern über **A-2**. Das ist der nächste Schritt und der bessere Weg:
+**Befund R13 war damit wieder offen** („welche Restaurants liefern / geöffnet
+sind, ist nur nach Antippen sichtbar") — und wurde nicht erneut über die Pins
+gelöst, sondern am 2026-12-20 über **A-2**: auf dem Desktop steht die Liste
+dauerhaft neben der Karte, unter 640 px ist sie ein Tipp entfernt. Das war der
+bessere Weg:
 eine Liste hat beliebig viele Worte, ein 20-px-Punkt vier Kanäle, und für
 Screenreader existieren farbige Kreise ohnehin nicht.
 
-**A-2 ist seit 2026-08-09 verfeinert und wartet auf grünes Licht**
+**A-2 ist seit 2026-12-20 umgesetzt**
 ([ADR-013](../entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md),
-noch `vorgeschlagen`). Die Verfeinerung hat den Ausgangstext in zwei Punkten
+jetzt `akzeptiert`); verfeinert war sie seit dem 2026-08-09. Die Verfeinerung hat den Ausgangstext in zwei Punkten
 widerlegt — gemessen gegen echtes Leaflet 1.9.4, nicht gegen den `L`-Stub, der
 weder Tab-Ketten noch Zeilenhöhen kennt: die Karte ist für die Tastatur **nicht
 leer**, sondern stellt **884 von 894 Tab-Stopps (98,9 %)**, alle mit demselben
@@ -153,6 +156,9 @@ dieselbe Messung, die leere Startkarte in 23 von 168 Wochenstunden – A-11 läs
 ADR-007 stehen, A-20 kehrt es um. Ein neues ADR brauchen A-17 und A-20, A-19 nur
 dann, wenn es doch `localStorage` sein soll. Den größten Hebel sah das Review
 trotzdem bei **A-2**: ohne Liste tippt man sich durch lauter gleiche Pins.
+A-2 ist seit dem 2026-12-20 gebaut; F1 und F4 aus demselben Review gingen
+unmittelbar davor in Betrieb, weil die Liste sonst beide geerbt hätte (F1 hätte
+ihr Sheet verdeckt, F4 ihren Leerzustand).
 
 ## Neue Anforderung aufnehmen
 

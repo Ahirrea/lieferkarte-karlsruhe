@@ -163,23 +163,23 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   ([`ADR-008`](docs/entscheidungen/ADR-008-karte-im-vollbild-overlay-und-sheets.md)).
   Damit ist auch die Fußzeile mit Attribution und Datenschutz-Link nicht mehr
   unter der Browserleiste versteckt (`100dvh`).
+- [x] **Ergebnisliste neben der Karte** – dieselben Treffer als Liste, nach
+  Entfernung sortiert, mit Lieferung, Abholung und „jetzt geöffnet" in Worten;
+  auf dem Desktop dauerhaft neben der Karte, auf dem Handy über „☰". Sie ist der
+  Weg für Tastatur und Screenreader: die Marker stehen nicht mehr in der
+  Tab-Kette (ohne Filter 897 → 10 Tab-Stopps)
+  ([`ADR-013`](docs/entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md)).
+  Damit ist auch die Frage gelöst, die die farbigen Pins am 2026-07-26 nicht
+  lösen konnten
+  ([`ADR-011`](docs/entscheidungen/ADR-011-pins-wieder-einheitlich.md)): der
+  Zustand steht in Worten statt in Farbe.
+
 **Offen:**
 
-- [ ] **Zustand ohne Antippen sichtbar machen** – am 2026-07-26 einmal über
-  farbige Pins gebaut und am selben Tag zurückgenommen: die eingefärbten Kreise
-  sahen schlechter aus als Leaflets blaue Tropfen, und im Standardbild „Liefert
-  jetzt" sind alle sichtbaren Pins ohnehin gleich
-  ([`ADR-011`](docs/entscheidungen/ADR-011-pins-wieder-einheitlich.md) kehrt
-  [`ADR-010`](docs/entscheidungen/ADR-010-pin-grammatik-lieferung-und-geschlossen.md)
-  um). Die Pins bleiben zustandslos; gelöst wird die Frage über die
-  Ergebnisliste, also in Worten statt in Farbe.
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
-- [ ] **Größere UX-Umbauten** als Anforderungen: Ergebnisliste neben der Karte
-  (am 2026-08-09 verfeinert und **bereit** — sie wird der barrierefreie Hauptweg
-  zu den Daten; die Karte ist heute nicht etwa unzugänglich, sondern stellt 884
-  von 894 Tab-Stopps, alle „Marker" genannt), Telefonnummer in der Pipeline,
-  Marker-Clustering und seit dem Review vom 2026-12-20 elf weitere Ideen
+- [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline,
+  Marker-Clustering (verfeinert und **bereit**) und seit dem Review vom 2026-12-20 elf weitere Ideen
   (A-10 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 

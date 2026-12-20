@@ -226,10 +226,14 @@ keine Legende
 Lieferung, Abholung und „jetzt geöffnet" stehen in **Popup, Badges, Chips und
 Filtern**, also überall in Worten.
 
-`render()` erzeugt die Marker deshalb ohne Optionen:
+`render()` erzeugt die Marker deshalb ohne Optik-Optionen — die beiden
+Optionen, die stehen, nehmen sie nur aus der Tab-Kette
+([ADR-013](./entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md),
+benannte Ausnahme von ADR-011s Wortlaut „ohne Optionen"):
 
 ```js
-L.marker([r.lat, r.lng]).bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
+L.marker([r.lat, r.lng], { keyboard: false, alt: "" })
+  .bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
 ```
 
 Drei Dinge sind daran bindend:
@@ -257,6 +261,36 @@ bei aktivem Filter „jetzt geöffnet" ausgewertet (Kurzschluss über `f.open`),
 `Intl.DateTimeFormat` **einmal** (`BERLIN_FMT`) statt je Aufruf — gemessen 62,9 →
 5,6 ms über 885 Auswertungen. `render()` liegt im Standardfilter bei 0,60 ms
 (Median von 20 gewärmten Läufen).
+
+### Ergebnisliste (A-2)
+
+Die Liste ist der Tastatur- und Screenreader-Weg zu den Daten
+([ADR-013](./entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md))
+und hat **keine eigene Filterlogik**: `render()` sammelt die Treffer in
+`listeTreffer`, `renderListe()` sortiert sie nach Entfernung zur Kartenmitte
+(`entfernungKm()`, Haversine), schneidet bei `LISTE_MAX = 300` und baut die
+Zeilen. Eine zweite Auswertung würde auseinanderlaufen — die Falle aus
+[ADR-004](./entscheidungen/ADR-004-oeffnungszeiten-eigener-parser.md).
+
+| Baustein | Was er tut |
+|---|---|
+| `#kartenbereich` | Hülle um `#map` und `#liste`: über 640 px eine Flex-Zeile, darunter `display: contents` |
+| `#liste` | über 640 px Panel (`clamp(16rem, 40vw, 20rem)`, Start offen, `listePanelOffen`), darunter Sheet in `SHEETS.liste` (Start zu, `role="dialog"`) |
+| `setListePanel()` | Desktop-Umschalter; ruft `measureChrome()` und `map.invalidateSize()` — Leaflet merkt Breitenänderungen ohne `window.resize` nicht |
+| `--liste-b` | gemessene Panelbreite (0 im schmalen Pfad oder bei geschlossenem Panel); `#mapControls` und `#feed` rücken darum nach links |
+| `listeSortierSperre` | nach einem Zeilenklick sortiert `moveend` nicht neu; aufgehoben durch `pointerdown`/`wheel`/`keydown` im Kartencontainer, einen Filterwechsel oder „In meiner Nähe" |
+| `focusPlace(id, "liste")` | Karte auf Zoom 17, Popup, schließt das Sheet (schmal), `fokusInsPopup()` setzt den Fokus in den Popup-Inhalt und beim Schließen zurück auf die Zeile |
+| `#listeHinweis` | erscheint ab 301 Treffern, Zahl und Radius gerechnet; der Radius wird **abgerundet**, damit „weiter als …" wahr bleibt |
+
+Die Zeile schreibt die Zustände als Text (`zustandHtml()`), die Farben
+`--zustand-*` sind Zugabe. „unbekannt" ist nie „nein", eine fehlende oder nicht
+auswertbare Öffnungszeit heißt „Öffnungszeit unbekannt", nie „geschlossen". Die
+zweite Zeile fällt von der Adresse auf den Küchenstil und dann auf die bloße
+Entfernung zurück. Der Listenzustand landet weder im URL noch im Speicher.
+
+Gemessen bei 4× CPU-Drosselung: 300 Zeilen in 13,5 ms (Desktop) bzw. 14,4 ms
+(Handy), Entfernung und Sortierung für 888 Restaurants in 0,9 ms, Scrollen ohne
+Frame über 100 ms.
 
 ## Kostenübersicht
 
@@ -429,6 +463,11 @@ Worker etwas Größeres ändert. Drei Fallen, die dabei Zeit gekostet haben:
   durch einen lokalen Stub ersetzt (das CDN ist z. B. in einer Sandbox nicht
   erreichbar), muss dieser Stub in `SHELL_FILES` der Testkopie stehen – sonst
   fehlt er offline und der Test misst den falschen Fehler.
+
+Für Tests an Karte und Liste mit **echtem** Leaflet (nicht dem `L`-Stub) zwei
+weitere Fallen: `moveend` nach einem Ziehen kommt erst, wenn Leaflets Trägheit
+ausgelaufen ist (gut eine Sekunde nach `mouseup`); und ein Ziehen, das auf einem
+offenen Popup beginnt, bewegt die Karte gar nicht.
 
 Objektive Installierbarkeitsprüfung ohne DevTools-Augenmaß: per CDP
 `Page.getAppManifest` (Feld `errors` muss leer sein) und

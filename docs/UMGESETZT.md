@@ -556,3 +556,64 @@ Sheet weiterhin über der Fußzeile, 640-px-Wechsel in beide Richtungen,
 **Nicht prüfbar in der Web-Session** (unpkg gesperrt): wie die Kreise mit echtem
 Leaflet über echten Kacheln aussehen — Kontrast und Geometrie sind deshalb
 gerechnet und aus den Legenden-SVGs abgelesen, nicht am gerenderten Marker.
+
+---
+
+## Ergebnisliste neben der Karte ✅
+
+**Was:** Dieselben gefilterten Restaurants wie auf der Karte, als Liste: nach
+Entfernung zur Kartenmitte sortiert, je Zeile Name, Entfernung, Adresse (oder
+Küche) und die drei Zustände **in Worten** — „Lieferung: unbekannt · Abholung:
+ja · jetzt geöffnet". Über 640 px steht die Liste dauerhaft rechts neben der
+Karte (Karte bei 1280 px 75 % breit), unter 640 px ist sie ein drittes Bottom
+Sheet, geöffnet über „☰" unten rechts. Ein Klick auf eine Zeile springt zur
+Karte und öffnet das Popup.
+
+Anforderung: [A-2](./anforderungen/A-2-ergebnisliste.md). Grundsatz:
+[ADR-013](./entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md).
+Löst **R6** (Tastatur und Screenreader) und **R13** (Zustand nur nach Antippen
+sichtbar) aus dem UI/UX-Review vom Juli 2026.
+
+| | vorher | nachher |
+|---|---|---|
+| Tab-Stopps ohne Filter, Handy | 897, davon 888 Marker „Marker" | **10** (Liste zu) · 312 (offen) |
+| Tab-Stopps ohne Filter, Desktop | 901 | **315** (Liste offen) |
+| vom Restaurant zum Bestell-Link per Tastatur | so viele Tabs, wie es Treffer gibt | **Enter, 1 Tab** |
+| Zustand ohne Antippen sichtbar | nirgends | Desktop: in jeder Zeile |
+
+**Der Haken:** Die Karte war für die Tastatur nie „leer", wie der Befund R6
+annahm — sie war das Gegenteil: 888 fokussierbare Marker, alle gleich benannt,
+und Leaflets `popupPane` liegt im DOM **hinter** dem `markerPane`, also lag das
+geöffnete Popup so viele Tabs entfernt, wie Marker sichtbar waren. Die Lösung
+ist deshalb nicht „Marker benennen", sondern die Marker **aus der Tab-Kette
+nehmen** (`keyboard: false`, `alt: ""`) und die Liste zum Tastaturweg machen.
+Das sind zwei Optionen an `L.marker`, die ADR-011s Wortlaut („ohne Optionen")
+widersprechen, nicht aber seinem Gegenstand, dem Aussehen — die Ausnahme steht in
+ADR-013 und im Code-Kommentar, damit niemand sie „aufräumt".
+
+Drei Entscheidungen tragen die Form: Der **Öffner** sitzt in `#mapControls`,
+nicht in der Bedienzeile (ein viertes Element bräche sie von 44 auf 96 px). Die
+Liste **deckelt bei 300** — gegen die Empfehlung der Anforderung, nach Entscheidung
+der Produktverantwortung; mit der Entfernungssortierung ist der Deckel ein
+Radius (1,64 km), und die Liste nennt Zahl und Radius selbst, gerechnet. Und
+nach einem **Zeilenklick sortiert sie nicht neu**, bis die Karte wieder von Hand
+bewegt wird — sonst spränge die eben angeklickte Zeile weg.
+
+**Unmittelbar davor** gingen zwei Backlog-Fehler in Betrieb, die die Liste
+sonst geerbt hätte: **F1** (Leaflets Controls lagen über den Sheets;
+`#map { isolation: isolate }`) und **F4** (der Leerzustand nannte bei einer
+Suche den falschen Grund und löschte beim Ausweg den Suchtext).
+
+**Geprüft:** 59 Unittests unverändert grün (kein Python berührt) · 53
+Browser-Prüfungen gegen **echtes Leaflet 1.9.4** (erstmals in einer Web-Session
+erreichbar) in beiden Layout-Pfaden, mit der echten `restaurants.json` und
+synthetischen Randfällen: Tab-Kette, Marker-Optionen und -Bild, Gleichstand
+Liste/Karte in fünf Filterzuständen, Deckel bei 300 und 301, Radius wahr,
+Sortierung, keine Neusortierung nach Zeilenklick, Fokus ins Popup und zurück,
+Zustände und Adress-Fallkette, Leerzustand, Sheet-Mechanik (Griff, ✕, Wischen,
+`Escape`, nur eines gleichzeitig), Panel-Eigenständigkeit gegenüber dem Feed,
+`elementFromPoint` für Knöpfe, Attribution und Fußzeile, `invalidateSize`,
+640-px-Wechsel in beide Richtungen, kein Speicher, kein URL-Parameter · Tempo
+bei 4× Drosselung: 300 Zeilen 13,5 ms, Scrollen ohne Frame über 100 ms · fünf
+Screenshots mit echten Kacheln, **vor** dieser Doku vorgelegt und freigegeben.
+`CACHE_VERSION` → `v8`.

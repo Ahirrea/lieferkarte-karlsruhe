@@ -8,7 +8,8 @@ Antippen wissen will, wer jetzt liefert, möchte ich dieselben gefilterten
 Restaurants als Liste mit Entfernung und Zustand in Worten, um nicht auf 884
 gleich benannte Kartenpunkte angewiesen zu sein.
 
-**Verfeinert am:** 2026-08-09
+**Verfeinert am:** 2026-08-09 · **Umgesetzt am:** 2026-12-20 (Zahlen davor
+nachgemessen, siehe [„Nachmessung vor dem Bau"](#nachmessung-vor-dem-bau-2026-12-20))
 **Bedient PRD:** „Ziele" — im eigenen Umkreis suchbar · „Kernschleife" Schritt 2
 und 3 (Umkreis verengen, dann direkt zum Restaurant) · „Erfolgskriterien" —
 unter 30 Sekunden zum bestellbaren Restaurant
@@ -241,7 +242,8 @@ auswertbar** (davon 143 ganz ohne `opening_hours`).
 | `takeaway` | 238 ja / 8 nein | 638 unbekannt |
 | Küchenstil | 698 | 186 |
 
-Dazu **40 Namensdubletten** (mehrfach „Nordsee", „KFC", …) — ein Grund mehr,
+Dazu ~~**40 Namensdubletten**~~ **25 Namen, die mehrfach vorkommen** (nachgemessen
+2026-12-20; mehrfach „Nordsee", „KFC", …) — ein Grund mehr,
 Entfernung und Adresse in dieselbe Zeile zu schreiben: der Name allein
 unterscheidet sie nicht.
 
@@ -297,7 +299,7 @@ die Entscheidung gilt, und die verworfene Empfehlung steht hier, damit später
 nachvollziehbar ist, dass sie gesehen wurde.
 *Was für die Entscheidung spricht und erst durch Entscheidung 2 entsteht:* mit
 Entfernungssortierung ist der Deckel keine Willkür, sondern ein Radius — bei
-Standard-Zoom schneidet er bei **1,72 km** ab, und was dahinter liegt, ist zum
+Standard-Zoom schneidet er bei ~~**1,72 km**~~ **1,64 km** (2026-12-20) ab, und was dahinter liegt, ist zum
 Bestellen ohnehin unerheblich (das 500. Restaurant liegt 4,39 km, das letzte
 12,01 km entfernt). Er greift außerdem selten: von sechs gemessenen
 Filterzuständen überschreiten nur zwei die 300 („alle Filter aus" mit 884 und
@@ -313,10 +315,11 @@ ihn verlangt).
 
 **6. Die Zeile trägt drei Zeilen Text — Name, Entfernung + Adresse, drei
 Zustände in Worten.** Das ist die Einlösung von R13. Fallkette für die zweite
-Zeile: Adresse → Küchenstil (deckt 159 der 226 Adresslosen) → nur die
-Entfernung (67 Fälle). *Begründung:* 226 fehlende Adressen sind zu viele für ein
-„Adresse nicht hinterlegt" in jeder vierten Zeile, und 40 Namensdubletten
-verlangen ein zweites Unterscheidungsmerkmal.
+Zeile: Adresse → Küchenstil (deckt ~~159 der 226~~ **156 der 217** Adresslosen) →
+nur die Entfernung (~~67~~ **61** Fälle; Zahlen vom 2026-12-20). *Begründung:*
+~~226~~ 217 fehlende Adressen sind zu viele für ein „Adresse nicht hinterlegt" in
+jeder vierten Zeile, und ~~40~~ 25 mehrfach vorkommende Namen verlangen ein
+zweites Unterscheidungsmerkmal.
 
 **7. Kein URL-Parameter, kein gespeicherter Zustand.** Offen/zu ist flüchtig
 (ADR-008, Regel 5); ein geteilter Link zeigt die Karte, nicht eine offene Liste.
@@ -409,10 +412,10 @@ Keine neue. Fällt `restaurants.json` aus, greift der bestehende Fehlerpfad
 | Fall | Verhalten |
 |---|---|
 | Genau 300 Treffer | vollständig zeigen; der Hinweis erscheint erst ab 301. |
-| Restaurant ohne Adresse (226) | Küchenstil statt Adresse (159 Fälle), sonst nur die Entfernung (67). Nie „Adresse nicht hinterlegt" als Dauertext. |
+| Restaurant ohne Adresse (~~226~~ 217) | Küchenstil statt Adresse (~~159~~ 156 Fälle), sonst nur die Entfernung (~~67~~ 61). Nie „Adresse nicht hinterlegt" als Dauertext. |
 | Restaurant ohne `opening_hours` (143) | „Öffnungszeit unbekannt" — nie „geschlossen" (ADR-004/ADR-007). |
-| `delivery`/`takeaway` = `null` (774 / 638) | „unbekannt", nie „nein". |
-| Namensdubletten (40) | Entfernung und Adresse in der zweiten Zeile unterscheiden sie. |
+| `delivery`/`takeaway` = `null` (~~774 / 638~~ 777 / 637) | „unbekannt", nie „nein". |
+| Namensdubletten (~~40~~ 25) | Entfernung und Adresse in der zweiten Zeile unterscheiden sie. |
 | Null Treffer | Leerzustandstext und „Alle Restaurants zeigen" auch in der Liste. |
 | Sehr langer Name (max. 75 Zeichen) | umbricht; Zeilenhöhe wächst von 85 auf bis zu 125 px, gemessen bei 9 von 884 Zeilen (320 px Panel). Kein Abschneiden. |
 | Karte wird durch `focusPlace()` bewegt | **nicht** neu sortieren — sonst springt die eben angeklickte Zeile unter dem Finger nach oben und die Scrollposition ist weg. Das `moveend` aus einer Listen-Navigation wird übersprungen. |
@@ -500,36 +503,134 @@ A-2 fasst keinen Pipeline-Code an.
   `delivery` 64/46/774, `takeaway` 238/8/638, `cuisine` 698, `opening_hours`
   741. Als Aufgabe in `BACKLOG.md`, nicht hier.
 
+## Nachmessung vor dem Bau (2026-12-20)
+
+Die Spezifikation war vier Monate alt, als sie gebaut wurde; nach `CLAUDE.md`
+wird sie vor dem Bau nachgemessen und nicht übernommen. Gemessen mit echtem
+Leaflet 1.9.4 (von unpkg, das in dieser Sitzung erreichbar war), Chromium,
+echte `web/restaurants.json` (Scan vom 2026-12-20, **888** Restaurants):
+
+| Wert | 2026-08-09 | 2026-12-20 |
+|---|---|---|
+| Restaurants | 884 | **888** |
+| Tab-Stopps ohne Filter, Handy / Desktop | 894 / 900 | **897 / 901** |
+| davon Marker | 884 | **888**, `alt="Marker"` bei allen |
+| Tab-Stopps ohne Karte, Handy / Desktop | 10 / 16 | **9 / 13** |
+| Tab-Stopps Standardfilter, Desktop | 68 | 73 (59 Treffer, Sonntagabend) |
+| Entfernung des 300. / 301. ab Kartenmitte | 1,72 / 1,77 km | **1,64 / 1,64 km** |
+| Entfernung des 100. / 500. / letzten | 0,58 / 4,39 / 12,01 km | 0,58 / 4,28 / 12,01 km |
+| ohne Adresse (davon mit Küche / ganz ohne) | 226 (159 / 67) | **217 (156 / 61)** |
+| `delivery` ja / nein / unbekannt | 64 / 46 / 774 | 67 / 44 / 777 |
+| `takeaway` ja / nein / unbekannt | 238 / 8 / 638 | 243 / 8 / 637 |
+| Küchenstil · `opening_hours` · Website | 698 · 741 · 526 | 709 · 752 · 534 |
+| mehrfach vorkommende Namen | 40 | **25** |
+
+**Keine Weiche kippt.** Die Verhältnisse stehen, nur die Zahlen sind
+gewandert; die Stellen oben, an denen sie als Vorgabe dienen, sind
+durchgestrichen und ersetzt. Eine Vorgabe stimmte schon in der Simulation nicht:
+„≤ 311 Tab-Stopps am Handy" zählte 10 + Öffner + 300 Zeilen, vergaß aber Griff
+und ✕ des offenen Sheets. Mit der heutigen Basis (9) sind es 9 + 1 + 2 + 300 =
+**312** — siehe Definition of Done.
+
+## Umsetzung (2026-12-20)
+
+Gebaut wie spezifiziert, in `web/index.html` (kein Pipeline-Code, keine
+Daten-Änderung). Die Bausteine:
+
+- **`#kartenbereich`** umschließt `#map` und `#liste`: über 640 px eine
+  Flex-Zeile (Panel `clamp(16rem, 40vw, 20rem)`), unter 640 px
+  `display: contents` — die Karte ist dort wieder Flex-Kind von `body`, die Liste
+  ein Sheet. Der Desktop-Block steht in `@media not all and (max-width: 640px)`,
+  dem exakten Komplement der Handy-Query.
+- **`render()` sammelt die Treffer** (`listeTreffer`) statt sie nur zu zählen und
+  ruft danach `renderListe()`. Die Liste hat keine eigene Filterlogik.
+- **`renderListe()`** rechnet die Entfernung zur Kartenmitte (`entfernungKm()`,
+  Haversine), sortiert, schneidet bei `LISTE_MAX = 300` und schreibt den Hinweis
+  mit gerechneter Zahl und abgerundetem Radius („weiter als 1,6 km" bleibt wahr,
+  weil der 301. bei 1,64 km liegt).
+- **`listeSortierSperre`** setzt `focusPlace(…, "liste")`; `moveend` sortiert
+  dann nicht neu. Aufgehoben wird sie durch `pointerdown`/`wheel`/`keydown` im
+  Kartencontainer, einen Filterwechsel oder „In meiner Nähe". Ein Zählen der
+  `moveend` hätte nicht gereicht: setView und das Autopan des Popups feuern je
+  nach Lage ein- oder zweimal.
+- **`fokusInsPopup()`** setzt `tabindex="-1"` auf den Popup-Inhalt und gibt den
+  Fokus beim Schließen an die Zeile zurück.
+- **Sheet-Mechanik:** `SHEETS.liste` ist der dritte Eintrag; `openSheet()`
+  überspringt die Liste über 640 px wie schon den Filter, dort gilt
+  `listePanelOffen` (Start: offen) mit `setListePanel()`, das `measureChrome()`
+  und `map.invalidateSize()` aufruft. `--liste-b` verschiebt `#mapControls` und
+  `#feed`.
+- **Marker:** `L.marker([r.lat, r.lng], { keyboard: false, alt: "" })` mit dem
+  Kommentar, der die ADR-013-Ausnahme benennt.
+- `CACHE_VERSION` **v8** (v7 verbrauchten F1/F4 am selben Tag).
+
+**Geprüft** — 53 Browser-Prüfungen gegen echtes Leaflet in beiden Pfaden
+(Testplan oben, alle Punkte), dazu Tempo und Tastaturweg:
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Tab-Stopps ohne Filter, Handy (Sheet zu / offen) | 897 | **10 / 312** |
+| Tab-Stopps ohne Filter, Desktop (Panel offen / zu) | 901 | **315 / 14** |
+| fokussierbare Marker | 888 | **0** |
+| Tabs vom Seitenanfang bis zur ersten Zeile, dann bis zum Bestell-Link | — | **13**, Enter, **1** |
+| 300 Zeilen bauen, 4× gedrosselt (Desktop / Handy) | — | **13,5 / 14,4 ms** |
+| 50 Zeilen bauen, 4× gedrosselt | — | 1,9 ms |
+| Entfernung + Sortierung für 888, 4× gedrosselt | — | 0,9 ms |
+| `render()` ohne Filter, 4× gedrosselt (ohne / mit Liste) | — | 157 / 173 ms |
+| Frames über 100 ms beim Scrollen der 300 Zeilen | — | **0** (Median 16,7 ms) |
+| Kartenbreite bei 641 / 768 / 1024 / 1280 / 1920 px | — | 60,1 / 60,0 / 68,8 / 75,0 / 83,3 % |
+
+Die 157 ms von `render()` sind die 888 Marker — das ist [A-6](./A-6-clustering-oder-canvas.md);
+die Liste legt 16 ms darauf.
+
+Dazu vier Screenshots mit echten OSM-Kacheln (Desktop und Handy, je
+Standardfilter und ohne Filter, plus Handy mit geschlossener Liste), der
+Produktverantwortung vorgelegt und am 2026-12-20 freigegeben, **bevor** diese
+Doku geschrieben wurde. Auf den Desktop-Bildern fielen zwei helle 1-px-Linien
+zwischen Kachelreihen auf; sie stehen identisch auf dem Stand von `main` vor
+A-2 und sind als Aufgabe im [Backlog](../BACKLOG.md) notiert.
+
+**Zwei Fallen für die nächste Arbeit an der Liste:** (1) Wer in einem Test die
+Karte zieht und danach die Liste prüft, muss auf **Leaflets Trägheit** warten —
+`moveend` kommt erst nach dem Auslaufen, gemessen gut eine Sekunde nach
+`mouseup`; 500 ms Wartezeit ergaben einen falschen Fehlschlag. (2) Ein Ziehen,
+das auf dem offenen Popup beginnt, bewegt die Karte nicht — Startpunkt per
+`elementFromPoint` prüfen.
+
 ## Definition of Done
 
-- [ ] Kein Restaurant-Marker ist fokussierbar; Tab-Stopps ohne Filter **≤ 311**
-      (Handy, heute 894) bzw. **≤ 317** (Desktop, heute 900).
-- [ ] Die Marker sehen unverändert aus: `L.marker` mit Standard-Icon, nur
+- [x] Kein Restaurant-Marker ist fokussierbar; Tab-Stopps ohne Filter
+      ~~**≤ 311** (Handy, heute 894)~~ **312** mit offenem Sheet, 10 mit
+      geschlossenem (Handy, vorher 897 — die Vorgabe hatte Griff und ✕ des
+      Sheets nicht mitgezählt) bzw. ~~**≤ 317** (Desktop, heute 900)~~ **315**
+      (Desktop, vorher 901).
+- [x] Die Marker sehen unverändert aus: `L.marker` mit Standard-Icon, nur
       `keyboard`/`alt` als Optionen; `L.circleMarker` weiter nur in `locateMe()`.
-- [ ] Liste und Karte zeigen in fünf geprüften Filterzuständen dieselben
+- [x] Liste und Karte zeigen in fünf geprüften Filterzuständen dieselben
       Restaurants; über 300 Treffern genau 300, mit gerechnetem Hinweis auf Zahl
       und Radius.
-- [ ] Sortierung nach Entfernung zur Kartenmitte, monoton steigend, neu bei
+- [x] Sortierung nach Entfernung zur Kartenmitte, monoton steigend, neu bei
       `moveend` — **außer** nach einem Zeilenklick.
-- [ ] Jede Zeile nennt Lieferung, Abholung und Öffnungszustand **in Worten**;
+- [x] Jede Zeile nennt Lieferung, Abholung und Öffnungszustand **in Worten**;
       `null` steht als „unbekannt", nie als „nein".
-- [ ] Adressloser Eintrag zeigt Küchenstil, notfalls nur die Entfernung.
-- [ ] Unter 640 px vollständige Sheet-Mechanik (Griff, Wischen, `Escape`, Fokus
+- [x] Adressloser Eintrag zeigt Küchenstil, notfalls nur die Entfernung.
+- [x] Unter 640 px vollständige Sheet-Mechanik (Griff, Wischen, `Escape`, Fokus
       hin und zurück, nur eines gleichzeitig); über 640 px Panel mit eigenem
       Zustand, das der Feed nicht schließt.
-- [ ] `#mapControls` und `#feed` liegen bei offenem Panel über der Karte, nicht
+- [x] `#mapControls` und `#feed` liegen bei offenem Panel über der Karte, nicht
       über der Liste; `map.getSize().x` stimmt nach jedem Umschalten.
-- [ ] „© OpenStreetMap-Mitwirkende" sichtbar, Fußzeile unverdeckt, `#map` **ohne**
+- [x] „© OpenStreetMap-Mitwirkende" sichtbar, Fußzeile unverdeckt, `#map` **ohne**
       `aria-hidden` — in beiden Pfaden und beiden Panel-Zuständen.
-- [ ] 300 Zeilen bauen unter 4× Drosselung < 30 ms; Scrollen ohne Frame > 100 ms.
-- [ ] Keine Cookies, kein Tracking, kein Speicherzugriff, kein neuer
+- [x] 300 Zeilen bauen unter 4× Drosselung < 30 ms (13,5 / 14,4 ms); Scrollen
+      ohne Frame > 100 ms.
+- [x] Keine Cookies, kein Tracking, kein Speicherzugriff, kein neuer
       URL-Parameter dazugekommen.
-- [ ] `CACHE_VERSION` in `web/sw.js` hochgezählt.
-- [ ] `python3 -m unittest discover -s tests -v` grün.
-- [ ] Vier Screenshots (zwei Pfade × Standardfilter/ohne Filter) mit echten
+- [x] `CACHE_VERSION` in `web/sw.js` hochgezählt (v8).
+- [x] `python3 -m unittest discover -s tests -v` grün (59 Tests).
+- [x] Vier Screenshots (zwei Pfade × Standardfilter/ohne Filter) mit echten
       Kacheln **der Produktverantwortung vorgelegt, bevor die Doku geschrieben
-      wird**.
-- [ ] ADR-013 auf `akzeptiert` (Datei **und** `entscheidungen/README.md`), R6 und
+      wird** — vorgelegt und freigegeben am 2026-12-20.
+- [x] ADR-013 auf `akzeptiert` (Datei **und** `entscheidungen/README.md`), R6 und
       R13 in `BACKLOG.md` abgehakt, Status in `anforderungen/README.md` auf 🏁.
 
 ## Umsetzungsschritte
