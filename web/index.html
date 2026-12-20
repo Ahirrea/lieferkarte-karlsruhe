@@ -192,16 +192,31 @@
     /* `position: relative` setzt Leaflet über `.leaflet-container` ohnehin –
        hier ausdrücklich, damit #loading und #empty auch ohne Leaflet an der
        Karte hängen und nicht am Viewport (Overlay-Layout, A-3). */
-    #map { flex: 1 1 auto; position: relative; }
+    /* `isolation: isolate` macht #map zu einem eigenen Stapelkontext (F1).
+       Leaflets Controls tragen `z-index: 1000` – ohne eigenen Kontext stehen
+       sie im Wurzelkontext und malen sich über jedes Sheet und Panel mit
+       kleinerem z-index: unter 640 px lag die Attribution genau über
+       „✕ Alle zeigen" im Filter-Sheet, auf dem Desktop über dem Feed. So
+       bleiben Leaflets z-Indizes im Kartencontainer, und alles, was als
+       Geschwister von #map darüber liegt, liegt auch wirklich darüber. */
+    #map { flex: 1 1 auto; position: relative; isolation: isolate; }
 
     /* --- Änderungs-Feed („Diese Woche neu …") --- */
     #feed[hidden] { display: none; }
+    /* Auf dem Desktop endet das Panel **oberhalb** von #mapControls (F1):
+       vorher lag „📍 In meiner Nähe" (z-index 930) mit seiner ganzen Fläche
+       über der unteren rechten Ecke des offenen Feeds. --knoepfe-h und
+       --karte-oben misst measureChrome(); die Höhe begrenzt sich so, dass das
+       Panel auch bei niedrigem Fenster nicht unter die Kopfzeile wächst. */
     #feed {
       position: fixed;
       z-index: 900;            /* über den Leaflet-Panes/Controls */
-      top: auto; right: 0.75rem; bottom: 2.2rem;
+      --feed-unten: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem
+                         + var(--knoepfe-h, 44px) + 0.5rem);
+      top: auto; right: 0.75rem; bottom: var(--feed-unten);
       width: min(23rem, calc(100vw - 1.5rem));
-      max-height: min(60vh, 34rem);
+      max-height: min(60vh, 34rem,
+                      calc(100dvh - var(--karte-oben, 6rem) - var(--feed-unten) - 0.75rem));
       display: flex;
       flex-direction: column;
       background: var(--panel);
@@ -947,6 +962,7 @@
     const $loading = document.getElementById("loading");
     const $empty = document.getElementById("empty");
     const $emptyText = document.getElementById("emptyText");
+    const $emptyReset = document.getElementById("emptyReset");
     const $feed = document.getElementById("feed");
     const $feedToggle = document.getElementById("feedToggle");
     const $feedPill = document.getElementById("feedPill");
@@ -961,6 +977,8 @@
     const $footerStand = document.getElementById("footerStand");
     const $footerStandText = document.getElementById("footerStandText");
     const $moreStand = document.getElementById("moreStand");
+    const $mapControls = document.getElementById("mapControls");
+    const $map = document.getElementById("map");
 
     // Zwei Layout-Pfade: unter 640 px liegt die Bedienung als Overlay über der
     // Karte, darüber bleibt der bisherige Aufbau (ADR-008). Jede UI-Änderung
@@ -985,12 +1003,17 @@
       root.setProperty("--footer-h", Math.ceil($footer.getBoundingClientRect().height) + "px");
       root.setProperty("--kopf-h",
         isNarrow() ? Math.ceil($header.getBoundingClientRect().height) + "px" : "0px");
+      // Für den Desktop-Feed (F1): er endet über den Kartenknöpfen und
+      // wächst nicht über die Oberkante der Karte hinaus.
+      root.setProperty("--knoepfe-h", Math.ceil($mapControls.getBoundingClientRect().height) + "px");
+      root.setProperty("--karte-oben", Math.ceil($map.getBoundingClientRect().top) + "px");
     }
     window.addEventListener("resize", measureChrome);
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(measureChrome);
       ro.observe($footer);
       ro.observe($header);
+      ro.observe($map);           // Hinweisleiste auf dem Desktop verschiebt die Karte
     }
 
     function esc(s) {
@@ -1668,6 +1691,17 @@
       render();
     }
 
+    // Küchenstil mitsuchen, damit „thai"/„Italienisch" auch über das
+    // Suchfeld funktioniert – in Schlüssel- und Klartextform. `q` kommt
+    // bereits getrimmt und klein geschrieben.
+    function matchesSearch(r, q) {
+      const styles = cuisinesOf(r);
+      const hay = ((r.name || "") + " " + (r.address || "") + " " +
+                   styles.join(" ") + " " +
+                   styles.map(cuisineLabel).join(" ")).toLowerCase();
+      return hay.includes(q);
+    }
+
     function render() {
       const q = $search.value.trim().toLowerCase();
       const f = currentFilters();
@@ -1685,15 +1719,7 @@
         // Küchenstil: ungetaggte Restaurants fallen bei aktivem Filter heraus –
         // die Abdeckung ist lückenhaft, „unbekannt" ist kein Treffer.
         if (cuisine && !cuisinesOf(r).includes(cuisine)) continue;
-        if (q) {
-          // Küchenstil mitsuchen, damit „thai"/„Italienisch" auch über das
-          // Suchfeld funktioniert – in Schlüssel- und Klartextform.
-          const styles = cuisinesOf(r);
-          const hay = ((r.name || "") + " " + (r.address || "") + " " +
-                       styles.join(" ") + " " +
-                       styles.map(cuisineLabel).join(" ")).toLowerCase();
-          if (!hay.includes(q)) continue;
-        }
+        if (q && !matchesSearch(r, q)) continue;
         // Filter „nur jetzt geöffnet": nur sicher offene zeigen (unbekannt fällt raus).
         // Die Zeitauswertung steht bewusst **hier**, nach den billigen Filtern:
         // openStateNow() ist der teuerste Schritt der Schleife und wird so nur
@@ -1738,20 +1764,91 @@
              !!$cuisine.value || !!$search.value.trim();
     }
 
+    // Die aktiven Filter als lesbare Aufzählung („Lieferung und Jetzt
+    // geöffnet") – für den Leerzustand, der den wirklichen Grund nennen muss.
+    function activeFilterNames() {
+      const f = currentFilters();
+      const names = [];
+      if (f.delivery) names.push("„Lieferung“");
+      if (f.takeaway) names.push("„Abholung“");
+      if (f.open) names.push("„Jetzt geöffnet“");
+      if ($cuisine.value) names.push(`„${cuisineLabel($cuisine.value)}“`);
+      return names.length < 2 ? names.join("")
+        : names.slice(0, -1).join(", ") + " und " + names[names.length - 1];
+    }
+
     // Leerzustand statt stumm leerer Karte. Tritt beim Standardfilter
     // regelmäßig auf – nachts liefert niemand.
+    //
+    // Mit Suchtext muss er den **wirklichen** Grund nennen (F4): bei aktivem
+    // „Liefert jetzt" sucht das Feld nur unter den gerade liefernden – „Ali
+    // Baba" ergab 0 Treffer, und der Text sprach von Lieferung, als gäbe es das
+    // Restaurant nicht. Der Ausweg schaltet dann nur die Filter ab und lässt
+    // den Suchtext stehen; „Alle Restaurants zeigen" (clearFilters) hätte ihn
+    // mitgelöscht und alle 888 gezeigt statt des gesuchten.
+    // `dataset.mode` sagt dem Knopf, welcher Ausweg gerade gilt.
     function updateEmptyState(shown) {
       if (shown > 0 || !restaurants.length) {
         $empty.hidden = true;
         return;
       }
       const f = currentFilters();
-      $emptyText.textContent = (f.delivery && f.open)
-        ? "Gerade liefert kein erfasstes Restaurant. Das heißt nicht, dass "
-          + "nichts geöffnet hat – bei 87 % der Läden ist in OpenStreetMap "
-          + "gar nicht hinterlegt, ob sie liefern."
-        : "Keine Treffer für die gewählten Filter.";
+      const qRaw = $search.value.trim();
+      const filterNames = activeFilterNames();
+      let text, button, mode;
+      if (qRaw) {
+        const q = qRaw.toLowerCase();
+        const ohneFilter = restaurants.filter(r => matchesSearch(r, q)).length;
+        if (filterNames && ohneFilter > 0) {
+          text = `Keine Treffer für „${qRaw}“ mit ${filterNames}. Ohne Filter ` +
+                 (ohneFilter === 1 ? "passt 1 Restaurant." : `passen ${ohneFilter} Restaurants.`);
+          button = `In allen ${restaurants.length} suchen`;
+          mode = "filter";
+        } else {
+          text = `Kein Restaurant passt zu „${qRaw}“` +
+                 (filterNames ? " – auch ohne Filter nicht." : ".");
+          button = "Suche leeren";
+          mode = "suche";
+        }
+      } else {
+        // Anteil aus den geladenen Daten, nicht als Zahl im Text (F6): er
+        // ändert sich mit jedem Scan.
+        const unbekannt = restaurants.filter(r => r.delivery == null).length;
+        const anteil = Math.round(100 * unbekannt / restaurants.length);
+        text = (f.delivery && f.open)
+          ? "Gerade liefert kein erfasstes Restaurant. Das heißt nicht, dass "
+            + `nichts geöffnet hat – bei ${anteil} % der Läden ist in OpenStreetMap `
+            + "gar nicht hinterlegt, ob sie liefern."
+          : "Keine Treffer für die gewählten Filter.";
+        button = "Alle Restaurants zeigen";
+        mode = "alles";
+      }
+      $emptyText.textContent = text;
+      $emptyReset.textContent = button;
+      $emptyReset.dataset.mode = mode;
       $empty.hidden = false;
+    }
+
+    // Ausweg aus dem Leerzustand – je nach Grund ein anderer (F4).
+    function emptyAction() {
+      const mode = $emptyReset.dataset.mode;
+      if (mode === "filter") {
+        // Filter aus, Suchtext bleibt.
+        setChip($fDelivery, false);
+        setChip($fTakeaway, false);
+        setChip($fOpen, false);
+        $cuisine.value = "";
+        render();
+      } else if (mode === "suche") {
+        $search.value = "";
+        render();
+      } else {
+        clearFilters();
+        return;
+      }
+      // Der Knopf verschwindet mit dem Leerzustand – der Fokus soll nicht ins
+      // Leere fallen, sondern dorthin, wo man weitersucht.
+      $search.focus({ preventScroll: true });
     }
 
     function locateMe() {
@@ -1797,7 +1894,7 @@
     }
     $cuisine.addEventListener("change", render);
     $reset.addEventListener("click", clearFilters);
-    document.getElementById("emptyReset").addEventListener("click", clearFilters);
+    $emptyReset.addEventListener("click", emptyAction);
 
     // Meldelink: Text in die Zwischenablage kopieren, dann OSM-Notiz öffnen.
     // Kein preventDefault -> der Link öffnet den OSM-Editor wie gewohnt im neuen Tab.

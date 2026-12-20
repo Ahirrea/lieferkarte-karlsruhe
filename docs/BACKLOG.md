@@ -70,7 +70,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   Karte. Der neue Standardfilter „Liefert jetzt" hat null Treffer zum
   Regelfall gemacht (nachts liefert niemand) – ohne Leerzustand wäre er nicht
   vertretbar gewesen.
-- [ ] **F1 – Leaflets Zoom-Knöpfe und Attribution liegen über dem offenen
+- [x] **F1 – Leaflets Zoom-Knöpfe und Attribution liegen über dem offenen
   Filter-Sheet.** Unter 640 px malt Leaflet sein Zoom-Control und die
   Attribution **über** das Sheet. Gemessen am 2026-12-20 bei 390 px mit echtem
   Leaflet 1.9.4: sie verdecken 2176 px² bzw. 4216 px² der Sheet-Fläche, bei
@@ -93,7 +93,16 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   `#mapControls` liegen oder oberhalb davon enden. Den Leaflet-Teil kann der
   `L`-Stub nicht zeigen, weil er kein `leaflet.css` lädt. Prüfen mit
   `elementFromPoint` in beiden Layout-Pfaden.
-- [ ] **F4 – Die Suche scheitert still am unsichtbaren Standardfilter.** Bei
+  **Erledigt am 2026-12-20:** `#map { isolation: isolate; }` wie geprüft; der
+  Desktop-Feed endet jetzt oberhalb von `#mapControls` (gemessene Höhe
+  `--knoepfe-h`) und wächst höchstens bis zur Oberkante der Karte
+  (`--karte-oben`), beides setzt `measureChrome()`. Vorher nachgemessen mit
+  echtem Leaflet: 6392 px² verdeckt bei 360 und 390 px (2176 + 4216, wie
+  oben), 9238 px² auf dem Desktop bei 800, 1024, 1280 und 1440 px. Nachher
+  **0 px²** in allen sieben Breiten; „✕ Alle zeigen", Zoom, Attribution,
+  „In meiner Nähe", Suche und Fußzeilenlink treffen per `elementFromPoint`
+  sich selbst.
+- [x] **F4 – Die Suche scheitert still am unsichtbaren Standardfilter.** Bei
   aktivem „Liefert jetzt" sucht das Feld nur unter den gerade liefernden
   Restaurants. Am 2026-12-20 ergab „Ali Baba" (in den Daten vorhanden,
   Lieferung unbekannt) **0 Treffer**, und der Leerzustand sprach von Lieferung
@@ -105,6 +114,18 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   wirklichen Grund nennen und „In allen 888 suchen" anbieten (Filter aus,
   Suchtext bleibt, die Zahl aus den Daten). Dafür brauchen `#emptyReset` und
   `#resetFilters` getrennte Wege, oder `clearFilters()` lässt die Suche stehen.
+  **Erledigt am 2026-12-20** mit getrennten Wegen: `updateEmptyState()`
+  unterscheidet drei Fälle und setzt `#emptyReset` passend. Mit Suchtext und
+  Filtern nennt der Text die Filter beim Namen und zählt die Treffer ohne
+  Filter („Keine Treffer für „Ali Baba“ mit „Lieferung“ und „Jetzt
+  geöffnet“. Ohne Filter passen 2 Restaurants.“); der Knopf „In allen 888
+  suchen" schaltet nur die Filter ab, der Suchtext bleibt, der Fokus geht
+  zurück ins Suchfeld. Findet die Suche auch ohne Filter nichts, heißt der
+  Knopf „Suche leeren" und lässt die Filter stehen. Ohne Suchtext bleibt es
+  bei „Alle Restaurants zeigen" (`clearFilters()`), und „✕ Alle zeigen" im
+  Filterbereich löscht die Suche weiter mit. Die Suchlogik steht dafür einmal
+  in `matchesSearch()`, nicht zweimal. Nebenbei rechnet der
+  Leerzustandstext seine Quote jetzt aus den Daten (Teil von F6, siehe dort).
 - [ ] **F5 – Das Suchfeld verspricht „Adresse", vergleicht aber nur Text.** Auf
   dem Handy ist der Platzhalter abgeschnitten: von „Restaurant oder Adresse
   suchen …" (241 px) sind 160 px sichtbar, also „Restaurant ode…". Die Suche
@@ -203,6 +224,9 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   getaggt 251 = 28,3 % („ja" 243 = 27,4 %), Lieferung unbekannt 777 = 87,5 %.
   Das UI zeigt heute also eine falsche Zahl, nicht nur eine veraltete. Beim
   Umbau auch den Wortlaut klären: „getaggt" oder „als liefernd eingetragen".*
+  *Teilweise erledigt am 2026-12-20 mit F4: der Leerzustand rechnet „bei
+  88 % der Läden" jetzt aus den Daten (777/888 = 87,5 %, gerundet). Offen
+  sind die beiden Filter-Hinweise.*
 
 Die beiden folgenden Punkte gehören zusammen: sie stammen aus derselben
 Rückfrage vom 2026-08-03 („Die drei neuen Restaurants wurden schon beim
