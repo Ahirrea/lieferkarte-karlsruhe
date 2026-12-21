@@ -1486,7 +1486,8 @@
     // "17:30-22:00 off"/"…closed" -> dieser Bereich geschlossen (fällt raus),
     // "…open" -> offen. Steht „off"/„closed" in einer Liste mehrerer Bereiche,
     // ist der Wert mehrdeutig -> null (s. u.). Ein eingebetteter
-    // Freitext-Kommentar ("…") ist bewusst NICHT abgedeckt -> solche Einträge bleiben „unbekannt" (kein Badge).
+    // Freitext-Kommentar ("…") ist bewusst NICHT abgedeckt -> solche Einträge
+    // bleiben „unbekannt" (kein Badge).
     function parseIntervals(spec) {
       const t = spec.trim();
       if (/^(off|closed)$/i.test(t)) return []; // an diesem Tag geschlossen
