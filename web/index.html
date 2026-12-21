@@ -48,6 +48,7 @@
       --muted: #6b6b6b;
       --border: #e3e3df;
       --flaeche-hover: #f0f0ee;     /* Hover von Chips, Buttons, Panels */
+      --heute-bg: #ecece6;          /* „heute" in der Öffnungszeiten-Tabelle */
       --auf-farbe: #ffffff;         /* Text auf gefüllter Fläche */
       --schatten-weich: 0 6px 24px rgba(0, 0, 0, 0.12);
       --schatten-stark: 0 6px 24px rgba(0, 0, 0, 0.18);
@@ -340,6 +341,21 @@
     .hours-grid .day { color: var(--muted); white-space: nowrap; }
     .hours-grid .time { font-variant-numeric: tabular-nums; }
     .hours-grid .time.closed { color: var(--zustand-nein); }
+    /* „Heute": Wort und Fettdruck tragen die Markierung, die Fläche hilft nur
+       beim Finden (ADR-009 – Farbe nie allein). Die negativen Ränder ziehen
+       die Fläche über die Spaltenlücke, damit sie als ein Band liest. */
+    .hours-grid .heute { font-weight: 600; background: var(--heute-bg); }
+    .hours-grid .day.heute {
+      color: var(--text);
+      border-radius: 3px 0 0 3px;
+      padding-left: 0.3rem; margin-left: -0.3rem;
+      padding-right: 0.6rem; margin-right: -0.6rem;
+    }
+    .hours-grid .time.heute {
+      border-radius: 0 3px 3px 0;
+      padding-right: 0.3rem; margin-right: -0.3rem;
+    }
+    .popup-wieder { font-size: 0.8rem; color: var(--text); margin-top: 0.3rem; }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -1341,9 +1357,20 @@
     }
 
     // Rohes OSM-`opening_hours` in eine übersichtliche Tag/Zeit-Tabelle wandeln.
-    // Bewusst KEINE "jetzt geöffnet"-Auswertung – das komplexe Parsen des Formats
-    // (sunrise/sunset, Wochenregeln) ist ein eigener Schritt.
-    function formatOpeningHours(raw) {
+    // Die Tabelle zeigt die Regeln, wie sie eingetragen sind; ausgewertet wird
+    // hier nur, welche Zeile „heute" gilt – und das über den einen Parser.
+    //
+    // „Heute" hervorheben: markiert wird die Zeile, die laut Parser für den
+    // heutigen Tag gilt. Die Zeilen entstehen aus demselben RULE_RE in
+    // derselben Reihenfolge wie in parseOpeningHoursCached(), und dort
+    // überschreibt eine spätere Regel eine frühere – also zählt die **letzte**
+    // Zeile, deren Tage heute enthalten („Mo-Fr 17-23; We off" am Mittwoch:
+    // „Mi geschlossen"). So passt die Markierung immer zum Badge. Kein
+    // Markieren, wenn der Parser den Text nicht auswerten kann, und keine
+    // ergänzte Zeile, wenn heute in keiner Regel steht (Entscheidung der
+    // Produktverantwortung vom 2026-12-21). Kenntlich über Wort und
+    // Fettdruck, die Fläche ist nur Beiwerk (ADR-009: Farbe nie allein).
+    function formatOpeningHours(raw, at = berlinNow()) {
       // Umschließende Anführungszeichen/Whitespace aus unsauberen OSM-Werten entfernen.
       const s = String(raw).replace(/^["'\s]+|["'\s]+$/g, "");
       if (!s) return "";
@@ -1356,16 +1383,27 @@
         return `<div class="hours-grid"><span class="day">zurzeit</span>` +
                `<span class="time closed">geschlossen</span></div>`;
       }
-      const rows = [];
+      const regeln = [];
       let m;
       RULE_RE.lastIndex = 0;
-      while ((m = RULE_RE.exec(s)) !== null) {
-        const time = germanizeTimes(m[2]);
-        rows.push(
-          `<span class="day">${esc(germanizeDays(m[1]))}</span>` +
-          `<span class="time${time.closed ? " closed" : ""}">${esc(time.text)}</span>`
-        );
+      while ((m = RULE_RE.exec(s)) !== null) regeln.push([m[1], m[2]]);
+
+      const parsed = parseOpeningHoursCached(raw);
+      let heute = -1;
+      if (parsed && parsed.byDay && at.day) {
+        regeln.forEach(([tage], i) => {
+          const d = expandDays(tage);
+          if (d && d !== "skip" && d.has(at.day)) heute = i;
+        });
       }
+
+      const rows = regeln.map(([tage, zeiten], i) => {
+        const time = germanizeTimes(zeiten);
+        const h = i === heute ? " heute" : "";
+        return `<span class="day${h}">${esc(germanizeDays(tage))}` +
+          (h ? `<span class="heute-wort"> · heute</span>` : "") + `</span>` +
+          `<span class="time${time.closed ? " closed" : ""}${h}">${esc(time.text)}</span>`;
+      });
       // Unerwartetes Format (z. B. Freitext „nach Vereinbarung", nur Uhrzeit):
       // lieber den Rohtext zeigen als nichts – mit leichter Kosmetik (dt. Kürzel,
       // Gedankenstrich), aber ohne zu interpretieren.
@@ -1611,10 +1649,38 @@
 
     // „ab 7:00 Uhr", „morgen ab 7:00 Uhr", „am Montag ab 11:00 Uhr".
     const WOCHENTAG = ["", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    // Der Tag eines vorhergesagten Zeitpunkts aus Sicht von heute:
+    // null (heute) | "morgen" | "Mittwoch" | "nächsten Montag". Der letzte
+    // Fall tritt ein, wenn die nächste Öffnung genau eine Woche entfernt am
+    // selben Wochentag liegt (nur montags 11–14 Uhr, jetzt Montag 15 Uhr) –
+    // ein bloßes „am Montag" würde dann heute meinen.
+    function tagBezug(z) {
+      if (z.tage === 0) return null;
+      if (z.tage === 1) return "morgen";
+      return z.tage >= 7 ? `nächsten ${WOCHENTAG[z.day]}` : WOCHENTAG[z.day];
+    }
+    function uhrzeit(minutes) {
+      return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} Uhr`;
+    }
+    // Mit „am" vor einem Wochentag, ohne vor „morgen".
+    function amTag(z) {
+      const t = tagBezug(z);
+      return t === null ? "" : t === "morgen" ? "morgen " : `am ${t} `;
+    }
     function abZeit(z) {
-      const h = Math.floor(z.minutes / 60), m = String(z.minutes % 60).padStart(2, "0");
-      const tag = z.tage === 0 ? "" : z.tage === 1 ? "morgen " : `am ${WOCHENTAG[z.day]} `;
-      return `${tag}ab ${h}:${m} Uhr`;
+      return `${amTag(z)}ab ${uhrzeit(z.minutes)}`;
+    }
+
+    // „Öffnet wieder um …" für ein einzelnes Restaurant: naechsteOeffnungen()
+    // mit einem Kandidaten und der Schwelle 1 – dieselbe Rechnung wie der
+    // Leerzustand aus A-11, kein zweiter Parser (ADR-004, ADR-015).
+    // Nur für ein auswertbar geschlossenes Restaurant im Normalbetrieb: bei
+    // „vorübergehend/dauerhaft geschlossen" wäre die Vorhersage aus den
+    // Wochenzeiten falsch. -> { delta, at, n } oder null (nicht innerhalb von
+    // 7 Tagen, z. B. „closed").
+    function wiederOffen(r, at) {
+      if (r.businessStatus && r.businessStatus !== "OPERATIONAL") return null;
+      return naechsteOeffnungen([r], at, [1])[0];
     }
 
     // Baut einen fertigen Meldetext für eine OSM-Notiz.
@@ -1672,13 +1738,21 @@
       }
       // „Jetzt geöffnet"-Badge nur, wenn die Öffnungszeiten eindeutig auswertbar
       // sind (true/false). Bei unbekannt (null) bewusst kein Badge.
-      const open = r.openingHours ? openStateNow(r.openingHours) : null;
+      // Ein Zeitpunkt für Badge, „öffnet wieder" und „heute" – sonst könnte
+      // ein Popup, das genau um Mitternacht gebaut wird, sich selbst
+      // widersprechen.
+      const at = berlinNow();
+      const open = r.openingHours ? openStateNow(r.openingHours, at) : null;
       if (open === true) {
         html += `<span class="badge badge-yes">🟢 Jetzt geöffnet</span>`;
       } else if (open === false) {
         html += `<span class="badge badge-no">🔴 Jetzt geschlossen</span>`;
+        // Eigene Zeile statt im Badge (Entscheidung der Produktverantwortung
+        // vom 2026-12-21): das Badge bleibt kurz, der Satz bricht nicht um.
+        const z = wiederOffen(r, at);
+        if (z) html += `<div class="popup-wieder">Öffnet wieder ${amTag(z.at)}um ${uhrzeit(z.at.minutes)}</div>`;
       }
-      const hours = r.openingHours ? formatOpeningHours(r.openingHours) : "";
+      const hours = r.openingHours ? formatOpeningHours(r.openingHours, at) : "";
       if (hours) {
         html += `<div class="popup-hours"><span class="label">🕒 Öffnungszeiten:</span>${hours}</div>`;
       }
@@ -2207,18 +2281,32 @@
 
     // Die drei Zustände als Worte. „unbekannt" ist nie „nein" (ADR-007), eine
     // fehlende oder nicht auswertbare Öffnungszeit nie „geschlossen" (ADR-004).
-    function zustandHtml(r) {
+    function zustandHtml(r, at = berlinNow()) {
       const jaNein = (label, v) => v === true
         ? `<span class="z-ja">${label}: ja</span>`
         : v === false
           ? `<span class="z-nein">${label}: nein</span>`
           : `<span class="z-unbekannt">${label}: unbekannt</span>`;
-      const offen = r.openingHours ? openStateNow(r.openingHours) : null;
+      const offen = r.openingHours ? openStateNow(r.openingHours, at) : null;
+      // „geschlossen bis 18:00 Uhr" / „… bis morgen 17:00 Uhr" / „… bis
+      // Mittwoch 14:00 Uhr" statt „jetzt geschlossen", sobald die nächste
+      // Öffnung innerhalb von 7 Tagen liegt (Entscheidung der
+      // Produktverantwortung vom 2026-12-21: kürzer als „jetzt geschlossen,
+      // öffnet um …", keine dreizeiligen Zeilen im Desktop-Panel). Das
+      // Zustandswort „geschlossen" bleibt in jedem Fall stehen (ADR-013).
+      let zu = "jetzt geschlossen";
+      if (offen === false) {
+        const z = wiederOffen(r, at);
+        if (z) {
+          const tag = tagBezug(z.at);
+          zu = `geschlossen bis ${tag ? tag + " " : ""}${uhrzeit(z.at.minutes)}`;
+        }
+      }
       const teile = [
         jaNein("Lieferung", r.delivery),
         jaNein("Abholung", r.takeaway),
         offen === true ? `<span class="z-ja">jetzt geöffnet</span>`
-          : offen === false ? `<span class="z-nein">jetzt geschlossen</span>`
+          : offen === false ? `<span class="z-nein">${zu}</span>`
           : `<span class="z-unbekannt">Öffnungszeit unbekannt</span>`,
       ];
       if (r.businessStatus && r.businessStatus !== "OPERATIONAL") {
@@ -2270,13 +2358,15 @@
         $listeHinweis.hidden = true;
       }
 
+      // Ein Zeitpunkt für alle Zeilen, wie in render().
+      const at = berlinNow();
       let html = "";
       for (const { r, km } of zeigen) {
         html +=
           `<li><button type="button" class="liste-zeile" data-place="${esc(r.placeId)}">` +
           `<span class="lz-name">${esc(r.name)}</span>` +
           `<span class="lz-meta">${esc(zeileMeta(r, km))}</span>` +
-          `<span class="lz-zustand">${zustandHtml(r)}</span>` +
+          `<span class="lz-zustand">${zustandHtml(r, at)}</span>` +
           `</button></li>`;
       }
       $listeUl.innerHTML = html;
