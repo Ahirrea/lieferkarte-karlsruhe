@@ -363,6 +363,62 @@ läuft im Browser.
 - `web/sw.js`: `CACHE_VERSION` hochzählen (heute `v12`).
 - `docs/PRD.md` §3: „Filter nach … Öffnungszeit“ um „nach 22 Uhr“ ergänzen.
 
+## Umsetzung (2026-12-21)
+
+Gebaut auf `claude/a15-verfeinern` nach den Umsetzungsschritten unten, ohne
+Abweichung von den drei Entscheidungen.
+
+**Nachmessung vor dem Bauen** (CLAUDE.md: Zahlen nachrechnen, auch einen Tag
+alte): Alle Zahlen dieser Spezifikation reproduzieren mit `web/restaurants.json`
+vom 20.12.2026 (888 Restaurants) exakt: die Abendtabelle 21:00–23:00 für alle
+sieben Tage, 752 getaggt / 688 auswertbar, 67 / 63 Lieferdienste, Fr 19:30
+„Liefert jetzt“ 60 → 36, Mo 12:00 39 → 20, sämtliche Layoutwerte (641 px
+143 → 184 px Kopf, 1280 px 103 → 127 px, Karte 668 → 644 px, Sheet 448/512 px
+unverändert). Es war nichts zu streichen.
+
+**Kleine Präzisierungen beim Bauen:**
+
+- Der Leerzustand sagt ab 22 Uhr „Jetzt hat keins davon geöffnet.“ statt
+  „Um 22 Uhr hat keins davon mehr offen.“, weil der Chip dann „jetzt“ prüft
+  (Zeitpunkt-Regel). Der Rest des Satzes und der Knopf bleiben.
+- Der Spät-Fall geht allen anderen Leerzustand-Zweigen vor, auch dem mit
+  Suchtext: Gibt es ohne den Chip Treffer, ist er der Grund.
+- `ausweg()` rechnet die Vorhersage ohne den Chip und hängt dann „Mit „Nach
+  22 Uhr offen“ können es weniger sein.“ an. Die Zahl „Geöffnet haben jetzt N“
+  rechnet **mit** dem Chip, denn „N geöffnete zeigen“ lässt ihn an.
+- Die Grenze 05:00 heißt im Code `NACHT_ENDE_MINUTEN`, die Liste der
+  Chip-Schlüssel `FILTER_CHIP_KEYS` (nutzen `nonDefaultFilters()` und
+  `writeUrlState()`).
+
+**Geprüft** (Playwright, Chromium, echtes Leaflet 1.9.4 von unpkg, eingefrorene
+Uhr; für Screenshots laufende Uhr und echte Kacheln):
+
+1. Gleichheit: `passt()` mit nur dem Chip = `openStateAt(parseOpeningHours(raw),
+   spaetAt)` mit **ungecachtem** Parse, 888 × 672 = 596.736 Vergleiche,
+   0 Abweichungen; die Zeitpunkt-Regel stimmt in allen 672 Viertelstunden.
+2. `#count`: Lieferdienste um 22 Uhr Mo–So 28 · 31 · 34 · 34 · 36 · 35 · 27;
+   Standard + Chip Fr 19:30 36, Mo 12:00 20.
+3. Zeitpunkt-Regel mit neun synthetischen Werten zu 21:59, 22:00, 22:30, 23:59,
+   00:30, 04:59 und 05:00: alle wie erwartet, um 22:30 fehlt `…-22:01`, um 04:59
+   bleibt nur `24/7`.
+4. URL: `?spaet=1` setzt den Chip und markiert den Filterknopf, Ausschalten
+   löscht nur `spaet` (`nearby`, `foo` bleiben), `?spaet=ja` = aus,
+   `clearFilters()` schaltet ihn aus, `localStorage`/`sessionStorage` leer.
+5. Leerzustand: Fr 19:30 + Eis (3 offen, keins um 22 Uhr) → Spät-Text mit „3“,
+   der Knopf schaltet nur den Chip aus (Küche und „Jetzt geöffnet“ bleiben,
+   3 Treffer). Mo 04:00 und Sa 08:00: dieselbe Vorhersage wie ohne Chip plus
+   Hinweissatz. Suchtext nennt „„Nach 22 Uhr offen““ in der Filteraufzählung.
+6. Layout 360 × 640, 393 × 851, 641, 800, 1024, 1280, 1366: Chip unter „Jetzt
+   geöffnet“, `elementFromPoint` trifft ihn, mobil 44 px hoch, Bedienzeile
+   44 px und unverändert, Klick im Sheet schaltet. Screenshots (360 px Sheet,
+   1280 px Desktop) mit echten Kacheln **vor** der Doku vorgelegt und von der
+   Produktverantwortung freigegeben.
+7. Tempo bei 4× Drosselung (Median aus 20 nach 20 Aufwärmläufen): `passt()`
+   über alle 888 mit „Jetzt geöffnet“ 0,10 ms, mit Chip dazu 0,55 ms.
+   `render()` wird mit Chip schneller, weil weniger Marker entstehen:
+   „Liefert jetzt“ 22,4 → 16,9 ms, „Jetzt geöffnet“ 169 → 74 ms.
+8. 59 Unittests grün (Pipeline unberührt). `CACHE_VERSION` → `v13`.
+
 ## Definition of Done
 
 - Chip „🌙 Nach 22 Uhr offen“ im Filter-Sheet unter „Jetzt geöffnet“,

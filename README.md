@@ -192,6 +192,10 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   eine Nacht über Mitternacht gehört bewusst zum Vortag, auch wenn eine
   spätere Regel den Folgetag nennt
   ([`ADR-017`](docs/entscheidungen/ADR-017-oeffnungszeiten-nacht-gehoert-zum-vortag.md)).
+- [x] **„🌙 Nach 22 Uhr offen"** – ein Filter-Chip für den späten Abend: zeigt
+  nur, wer heute um 22 Uhr noch geöffnet hat (ab 22 Uhr: wer jetzt offen hat).
+  Mit allen Filtern kombinierbar, standardmäßig aus, teilbar als `?spaet=1`
+  ([`docs/anforderungen/A-15`](docs/anforderungen/A-15-nach-22-uhr-offen.md)).
 
 **Offen:**
 
@@ -199,7 +203,7 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline
   und seit dem Review vom 2026-12-20 zehn weitere Ideen
-  (A-10, A-12 bis A-20) — siehe
+  (A-10, A-12 bis A-14, A-16 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

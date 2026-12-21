@@ -848,3 +848,49 @@ Eine Lesart „Freitag unbekannt, Rest gilt" bräuchte einen Tageszustand
   Pizza Sofort (Fall 3) ist zu allen acht Zeitpunkten unverändert, auch Sa
   00:30 „jetzt geöffnet". Keine Konsolenfehler.
 - 59 Unittests grün. `CACHE_VERSION` → `v12`.
+
+---
+
+## „🌙 Nach 22 Uhr offen" ✅
+
+**Was:** Ein vierter Chip im Filter-Sheet, direkt unter „🕒 Jetzt geöffnet":
+zeigt nur Restaurants, die **heute um 22 Uhr** noch geöffnet haben. Ab 22 Uhr
+und nachts bis 5 Uhr prüft er „jetzt". Standardmäßig aus, UND-verknüpft mit
+allen anderen Filtern, teilbar als `?spaet=1`.
+
+Anforderung: [A-15](./anforderungen/A-15-nach-22-uhr-offen.md). Kein neues ADR:
+der Chip verengt nur, der Standard „Liefert jetzt" bleibt
+([ADR-007](./entscheidungen/ADR-007-standardfilter-liefert-jetzt.md)).
+
+**Die drei Entscheidungen** (Produktverantwortung, 2026-12-21, jeweils wie
+empfohlen):
+
+1. **„Sonntag offen" ist verworfen.** 58 der 63 auswertbaren Lieferdienste
+   haben sonntags offen; im Standardfilter nähme er 3 von ~50 weg und wirkte
+   nur als Planungsfilter in der weiten Ansicht – Verzeichnis, nicht
+   Jetzt-Werkzeug.
+2. **„Spät" heißt: um 22:00 geöffnet.** 22 Uhr ist die Kante (Fr 52
+   Lieferdienste um 21:59, 36 um 22:00, 16 um 23:00). Wer um 22:00 schließt,
+   fällt heraus. Eine Konstante, kein Regler.
+3. **Kombinierbar, Anzeige bleibt „jetzt".** Badge, Popup, Liste und die
+   A-11-Vorhersage sprechen weiter über den jetzigen Zeitpunkt – der Chip ist
+   ein Filter, keine Zeitreise.
+
+**Wie:** `filterLage()` bildet `spaetAt` einmal je Auswertung, `passt()` fragt
+`openStateNow(raw, spaetAt)` – derselbe Parser, dieselben Regeln (ADR-015 bis
+017), keine Schließzeit-Rechnung. Der Leerzustand nennt den Chip als Grund,
+wenn es ohne ihn Treffer gäbe, und bietet „„Nach 22 Uhr offen“ ausschalten" an.
+
+**Der Preis:** Auf dem Desktop steht der Chip inline in der Kopfleiste; bei
+641 px kostet das eine Chipreihe (+41 px), bei 1280 px bricht die Trefferzahl
+um (Karte 668 → 644 px). Unter 640 px liegt er im Sheet, die Bedienzeile bleibt
+bei drei Elementen (ADR-008).
+
+**Geprüft:** `passt()` = `openStateAt()` in 596.736 Vergleichen (888 × 672
+Viertelstunden) · alle Zahlen der Spezifikation reproduziert (Lieferdienste um
+22 Uhr Mo–So 28/31/34/34/36/35/27, „Liefert jetzt" Fr 19:30 60 → 36) ·
+Zeitpunkt-Regel an sieben Uhrzeiten mit neun synthetischen Werten · URL,
+Leerzustand, beide Layout-Pfade mit echtem Leaflet · `passt()` mit Chip
++0,45 ms bei 4× Drosselung, `render()` wird durch weniger Marker schneller ·
+59 Unittests grün · Screenshots mit echten Kacheln **vor** dieser Doku
+vorgelegt und freigegeben. `CACHE_VERSION` → `v13`.

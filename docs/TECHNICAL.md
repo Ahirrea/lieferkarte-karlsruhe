@@ -136,6 +136,7 @@ Die Filter im Kopf sind Chips (`aria-pressed`), UND-verknüpft. Vorbelegt ist
 | 🚴 Lieferung | `#fDelivery` | `delivery === true` | **an** |
 | 🥡 Abholung | `#fTakeaway` | `takeaway === true` | aus |
 | 🕒 Jetzt geöffnet | `#fOpen` | `openStateNow(openingHours, at) === true` | **an** |
+| 🌙 Nach 22 Uhr offen | `#fSpaet` | `openStateNow(openingHours, spaetAt) === true` (A-15) | aus |
 | 🍽️ Küche | `#cuisine` | Schlüssel in `cuisines` | leer |
 | Suche | `#search` | Name, Adresse, Küchenstil (Schlüssel + Label) | leer |
 
@@ -149,19 +150,27 @@ wird gespeichert — das „keine Cookies"-Versprechen bleibt unberührt.
 
 | Parameter | Werte | Bedeutung |
 |---|---|---|
-| `delivery`, `takeaway`, `open` | `1` / `0` | Chip an/aus; fehlt = Standard |
+| `delivery`, `takeaway`, `open`, `spaet` | `1` / `0` | Chip an/aus; fehlt oder ungültig = Standard |
 | `cuisine` | Küchenschlüssel | wird erst nach `buildCuisineOptions()` gesetzt |
 | `q` | Freitext | Suchfeld |
 | `nearby` | `1` | fragt beim Laden den Standort ab (nicht gefiltert) |
 
 Beispiele: `?delivery=0&open=0` = alle Restaurants ·
 `?delivery=0&takeaway=1` = was jetzt zur Abholung offen hat. Beide sind auch
-App-Verknüpfungen im Manifest.
+App-Verknüpfungen im Manifest. `?spaet=1` = „Liefert jetzt“ und um 22 Uhr offen
+(kein Manifest-Shortcut).
 
 Alle Filter laufen durch **eine** Funktion, `passt(r, lage, ohne)`. `lage` kommt
 aus `filterLage()`, einmal je `render()`, und enthält Chips, Küche, Suchtext und
-**einen** Zeitpunkt `at = berlinNow()`. `ohne.faehigkeit` lässt Lieferung und
-Abholung aus, `ohne.offen` „Jetzt geöffnet". `render()` fragt mit allen Filtern,
+**einen** Zeitpunkt `at = berlinNow()`, dazu `spaetAt = spaetZeitpunkt(at)`.
+`ohne.faehigkeit` lässt Lieferung und Abholung aus, `ohne.offen` „Jetzt
+geöffnet", `ohne.spaet` „Nach 22 Uhr offen".
+
+**Zeitpunkt-Regel für „Nach 22 Uhr offen"** (A-15, `spaetZeitpunkt()`):
+05:00–21:59 → heute 22:00 (`SPAET_MINUTEN`); 22:00–04:59 → `at` selbst (die
+Nacht gehört zum Vortag, ADR-017, dessen 22 Uhr vorbei ist;
+`NACHT_ENDE_MINUTEN`). Wer um 22:00 schließt, fällt heraus (Intervallende
+exklusiv). Badge, Popup, Liste und Leerzustand bleiben bei `at`. `render()` fragt mit allen Filtern,
 der Leerzustand mit ausgelassenen. Eine zweite Filterlogik gibt es nicht.
 
 ### Leerzustand (`#empty`, F4, A-11)
@@ -176,6 +185,7 @@ Text gilt, entscheidet `updateEmptyState()`:
 |---|---|---|
 | Suchtext, mit Filtern gäbe es Treffer | „Keine Treffer für „…“ mit …" | „In allen N suchen" (`filter`) |
 | Suchtext, auch ohne Filter nichts | „Kein Restaurant passt zu …" | „Suche leeren" (`suche`) |
+| „Nach 22 Uhr offen" an, ohne ihn gäbe es N Treffer (geht allen anderen Zeilen vor) | „Um 22 Uhr hat keins davon mehr offen." (ab 22 Uhr: „Jetzt hat keins davon geöffnet.") „Ohne „Nach 22 Uhr offen“ wären es N." | „„Nach 22 Uhr offen“ ausschalten" (`spaet`: nur dieser Chip aus) |
 | „Jetzt geöffnet" an, kein Suchtext | `ausweg()`: Lage · ab wann wieder (ein- oder zweistufig, `AUSWEG_SCHWELLE = 10`) · wer jetzt geöffnet hat, mit Lieferstatus in Worten | „N geöffnete zeigen" (`offen`: Lieferung und Abholung aus), nur wenn Lieferung oder Abholung an ist und N > 0 · „Alle Restaurants zeigen" (`alles`, dann sekundär gezeichnet) |
 | sonst | „Keine Treffer für die gewählten Filter." | „Alle Restaurants zeigen" (`alles`) |
 
@@ -203,8 +213,9 @@ Ein Parser, auswertbar zu jedem Zeitpunkt:
 | `wiederOffen(r, at)` | „öffnet wieder" für **ein** Restaurant: `naechsteOeffnungen([r], at, [1])[0]`; `null` bei Betriebsstatus ≠ `OPERATIONAL` oder ohne Öffnung in 7 Tagen |
 | `formatOpeningHours(raw, at = berlinNow())` | Tabelle wie eingetragen; markiert die heute gültigen Zeilen aus `zeilen` (s. u.) |
 
-Wer Öffnungszeiten zu einem anderen Zeitpunkt braucht (A-15), nimmt
-`openStateAt()`. Ein zweiter Parser ist ein Regelbruch.
+Wer Öffnungszeiten zu einem anderen Zeitpunkt braucht, nimmt `openStateAt()`
+(so A-15: `passt()` fragt `openStateNow(raw, spaetAt)`; `ausweg()` rechnet die
+Vorhersage mit `ohne: { offen: true, spaet: true }`). Ein zweiter Parser ist ein Regelbruch.
 
 **Regelgrenzen** (ADR-016, 2026-12-21). Der Trenner zwischen zwei von `RULE_RE`
 erkannten Regeln entscheidet:
