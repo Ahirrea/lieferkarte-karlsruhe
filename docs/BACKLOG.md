@@ -6,7 +6,7 @@ offensichtlich. **Ausgearbeitete Anforderungen** stehen in
 festen [Refinement-Prozess](./PROZESS.md); die Trennlinie steht dort unter
 „Anforderung oder Aufgabe? Der Test".
 
-Stand: 2026-12-20. Reihenfolge = Priorität. Die Kürzel `R…`/`P…` stammen aus dem
+Stand: 2026-12-21. Reihenfolge = Priorität. Die Kürzel `R…`/`P…` stammen aus dem
 UI/UX-Review vom Juli 2026 (Mobil-Screenshot, Android/Chrome, 1080 × 2340, im
 Abgleich mit `web/index.html`), die Kürzel `F…` aus dem Review vom 2026-12-20
 (Live-Seite in Chromium mit echtem Leaflet 1.9.4 und echten Kacheln, 390 px und
@@ -297,7 +297,7 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   anderen Namen und bleibt eine echte Meldung. Pipeline-Änderung: Tests mit
   genau diesen Fällen, vorher `python3 -m unittest discover -s tests -v`.
 
-- [ ] **Öffnungszeiten-Parser: zwei Fälle, in denen er „geschlossen" sagt,
+- [x] **Öffnungszeiten-Parser: zwei Fälle, in denen er „geschlossen" sagt,
   obwohl offen oder unbekannt.** Gefunden am 2026-12-21 beim Messen für „öffnet
   wieder um …" und „heute"; dort bewusst **nicht** behoben, weil jede
   Parser-Änderung den Gleichheitstest alt gegen neu braucht (ADR-004, ADR-015).
@@ -312,6 +312,32 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   und die Heute-Markierung trifft nur die Abendzeile. Beide Änderungen machen
   `openStateAt()` großzügiger, also mehr „jetzt geöffnet" im Standardfilter —
   vor dem Bau die Differenz mit echter `restaurants.json` messen.
+  **Erledigt am 2026-12-21**
+  ([ADR-016](./entscheidungen/ADR-016-oeffnungszeiten-komma-ergaenzt-nur-off-ist-unbekannt.md),
+  [`UMGESETZT.md`](./UMGESETZT.md)): „," ergänzt, bloßes „off" nach „,"
+  schließt den Tag, ein Wert ohne einen Tag mit Zeiten ist `null`. Nachgezählt
+  sind es **24 Werte bei 26 Restaurants**, die „26" oben zählte Restaurants.
+  Standardfilter: +1 am Mo 12:00 und Mi 12:30, sonst unverändert. Die
+  Heute-Markierung zieht mit: jede geltende Zeile trägt „· heute".
+
+- [ ] **Öffnungszeiten-Parser: drei ältere Abweichungen von
+  `opening_hours.js`.** Beim Gegencheck für ADR-016 (alle 693 Werte × jede
+  Viertelstunde einer Woche gegen npm `opening_hours@3`, nur wo unser Parser
+  nicht „unbekannt" sagt) blieben 653 Zeitpunkte, an denen wir anders antworten.
+  Alle bestehen schon vor ADR-016, und fast alle sagen „offen", wo die Referenz
+  „geschlossen" sagt, also gegen ADR-004. (1) **Monatsbereiche werden
+  übersehen:** `Apr-Sep Mo-Su 10:00-23:30` (1 Restaurant) ist bei uns auch im
+  Dezember offen (378 Viertelstunden je Woche). Der Rest-Check lässt `Apr-Sep`
+  durch, weil er nur Ziffern, Tageskürzel und off/closed sucht; Monatskürzel
+  aufnehmen → `null`. (2) **`off` am Ende einer Zeitliste:** in
+  `We-Fr 11:30-15:00, 17:00-21:00 off` gilt das `off` nach Spezifikation für
+  die ganze Regel, `parseIntervals()` streicht nur den letzten Bereich
+  (2 Werte, 48 Viertelstunden). Mehrdeutig, also `null`. (3) **Über
+  Mitternacht nach „;":** `opening_hours.js` lässt eine spätere „;"-Regel den
+  Ausläufer des Vortags abschneiden (`Mo-Sa 07:00-01:00; Su 07:00-23:00` → So
+  00:00–01:00 zu). ~20 Werte, nur 0–5 Uhr. Wörtlich nach Spezifikation, aber
+  kaum so gemeint; vor einer Änderung klären, ob wir dem folgen wollen. Jede
+  Änderung braucht den Gleichheitstest alt gegen neu (ADR-015, ADR-016).
 
 ## Niedrig – Feinschliff
 

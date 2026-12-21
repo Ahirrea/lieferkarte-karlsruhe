@@ -716,3 +716,57 @@ dieselbe Zeit, höchstens eine Heute-Zeile · Tempo bei 4× Drosselung:
 einmal je Liste gelesen statt je Zeile), ein Popup ~0,05 ms mehr · 59
 Unittests grün · Screenshots mit echtem Leaflet und echten Kacheln, Handy und
 Desktop, **vor** dieser Doku vorgelegt und freigegeben. `CACHE_VERSION` → `v10`.
+
+## Öffnungszeiten: „," ergänzt, nur „off" ist unbekannt ✅
+
+**Was:** Backlog-Aufgabe vom 2026-12-21, am selben Tag umgesetzt
+([ADR-016](./entscheidungen/ADR-016-oeffnungszeiten-komma-ergaenzt-nur-off-ist-unbekannt.md)).
+`parseOpeningHours()` liest Regelgrenzen jetzt wie die OSM-Spezifikation:
+
+- Nach **„;"** überschreibt eine Regel die Tage, die sie nennt (wie bisher).
+- Nach **„,"** ergänzt sie: `Mo-Fr 11:30-15:00, Tu-Fr 18:00-22:00` ist Di–Fr
+  mittags **und** abends offen. Bisher hieß es mittags „geschlossen".
+- **„," + bloßes `off`** (`Mo-Fr 10-20, We off`) schließt den ganzen Tag, wie
+  nach „;". **„," + Zeitbereich-`off`** ergibt „unbekannt" (kommt in den Daten
+  nicht vor).
+- **Kein Tag mit Zeiten** (`Tu off`, `Mo off`, `PH off`) → „unbekannt" statt
+  an allen Tagen „geschlossen".
+- Die Öffnungszeiten-Tabelle markiert **jede** Zeile, die heute gilt; der
+  Parser liefert sie als `zeilen` mit.
+
+**Warum:** Beides waren Stellen, an denen die Karte „geschlossen" sagte, obwohl
+die eigenen Daten des Restaurants „offen" oder „weiß nicht" hergaben: 24 Werte
+bei 26 Restaurants (Komma) und 2 Restaurants (nur „off").
+
+**Entscheidungen der Produktverantwortung** (2026-12-21, jeweils die Empfehlung):
+mehrere Heute-Zeilen tragen **alle** „· heute" + Fettdruck (Variante A, mit
+Screenshot vorgelegt; 89 Restaurant-Tage bei 25 Restaurants) · `Tu off` ist
+**ganz** unbekannt, nicht „Ruhetag zu, Rest unbekannt" (das hätte einen neuen
+Tageszustand für 2 Restaurants gebraucht) · die Verschiebung im Standardfilter
+ist angenommen.
+
+**Der Haken:** `Tu off` heißt nach der Spezifikation wörtlich „an jedem Tag
+geschlossen". Wir weichen davon **bewusst** ab, weil eine wahrscheinlich
+falsche Aussage über sechs Tage schwerer wiegt als die Lesart (ADR-004:
+unsicher → unbekannt). Die Wiki-Seite zur Spezifikation war aus der Sitzung
+nicht erreichbar; geprüft wurde gegen die Referenzimplementierung
+`opening_hours.js` (npm), nur als Messwerkzeug, nicht im Produkt. Sie zeigte
+dabei drei **ältere** Abweichungen (Monatsbereiche, `off` am Ende einer
+Zeitliste, Über-Mitternacht nach „;"), die als eigene Aufgabe im
+[Backlog](./BACKLOG.md) stehen.
+
+**Geprüft:** Gleichheitstest alt (git `HEAD`) gegen neu, Code wörtlich aus
+beiden Seiten geschnitten, alle 693 echten Werte × jede Viertelstunde einer
+Woche (465.696 Zeitpunkte): **0 Abweichungen** außerhalb der zwei gewollten
+Klassen, `false → true` (Komma, 1.249) und `false → null` (nur „off",
+1.344). Alle 24 geänderten Komma-Werte stimmen jetzt mit `opening_hours.js`
+überein · 47 synthetische Fälle (nur „off", Komma-Ergänzung, Komma + `off`
+vorn/hinten/dann wieder Zeiten, gemischt „;"/„,", über Mitternacht, `PH`,
+Heute-Zeilen), 9 davon zusätzlich über eine ganze Woche gegen
+`opening_hours.js` · echte Seite mit echtem Leaflet und echten Kacheln,
+Uhr gestellt: „Liefert jetzt" Mo 12:00 38 → 39, Mi 12:30 48 → 49, Fr 19:30 60,
+Sa 13:00 38, So 23:30 5, Di 03:00 0 (Leerzustand „ab 11:00 Uhr sind es 35"
+statt 34); offen/geschlossen/unbekannt am Mi 12:30 507/186/195 → 520/171/197 ·
+Badge, „Öffnet wieder um …", Heute-Zeilen und „geschlossen bis …" in der Liste
+stimmen bei Chiang Mai, Oberländer Weinstube und Pizza da Roberto überein,
+keine Konsolenfehler · 59 Unittests grün. `CACHE_VERSION` → `v11`.

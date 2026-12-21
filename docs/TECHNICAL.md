@@ -185,13 +185,13 @@ den Daten gerechnet. `#listeLeer` in der Ergebnisliste spiegelt Text und beide
 Knöpfe. Der Leerzustand aktualisiert sich nicht von selbst, wenn Zeit vergeht,
 genau wie `#count`.
 
-### Öffnungszeiten (ADR-004, ADR-015)
+### Öffnungszeiten (ADR-004, ADR-015, ADR-016)
 
 Ein Parser, auswertbar zu jedem Zeitpunkt:
 
 | Funktion | Aufgabe |
 |---|---|
-| `parseOpeningHours(raw)` | liest den Text ohne Uhr → `null` · `{ immer }` · `{ nie }` · `{ byDay }`; die konservativen Regeln aus ADR-004 |
+| `parseOpeningHours(raw)` | liest den Text ohne Uhr → `null` · `{ immer }` · `{ nie }` · `{ byDay, zeilen }`; die konservativen Regeln aus ADR-004, Regelgrenzen nach ADR-016 (s. u.). `zeilen[tag]` = Indizes der Regeln (RULE_RE-Reihenfolge), die an diesem Tag gelten |
 | `parseOpeningHoursCached(raw)` | Parse-Cache je Rohtext (`PARSE_CACHE`). **Kein Zeit-Cache.** |
 | `openStateAt(parsed, at)` | offen/geschlossen/unbekannt zu `at = { day: 1..7, minutes }` in Berliner Wandzeit, inklusive Vortags-Ausläufer |
 | `openStateNow(raw, at = berlinNow())` | die alte Schnittstelle, unverändert für Popup, Liste und Filter |
@@ -201,10 +201,26 @@ Ein Parser, auswertbar zu jedem Zeitpunkt:
 | `abZeit(z)` | „ab 7:00 Uhr" / „morgen ab …" / „am Montag ab …" / „am nächsten Montag ab …" (genau eine Woche) |
 | `tagBezug(z)`, `amTag(z)`, `uhrzeit(min)` | Bausteine dafür: `null`/„morgen"/„Mittwoch"/„nächsten Montag", dasselbe mit „am", „17:00 Uhr" |
 | `wiederOffen(r, at)` | „öffnet wieder" für **ein** Restaurant: `naechsteOeffnungen([r], at, [1])[0]`; `null` bei Betriebsstatus ≠ `OPERATIONAL` oder ohne Öffnung in 7 Tagen |
-| `formatOpeningHours(raw, at = berlinNow())` | Tabelle wie eingetragen; markiert die heute gültige Zeile (s. u.) |
+| `formatOpeningHours(raw, at = berlinNow())` | Tabelle wie eingetragen; markiert die heute gültigen Zeilen aus `zeilen` (s. u.) |
 
 Wer Öffnungszeiten zu einem anderen Zeitpunkt braucht (A-15), nimmt
 `openStateAt()`. Ein zweiter Parser ist ein Regelbruch.
+
+**Regelgrenzen** (ADR-016, 2026-12-21). Der Trenner zwischen zwei von `RULE_RE`
+erkannten Regeln entscheidet:
+
+| Trenner vor der Regel | Wirkung auf die genannten Tage |
+|---|---|
+| keiner (erste Regel) oder „;" | überschreibt: `byDay[d] = iv`, `zeilen[d] = [i]` |
+| „," + Zeiten | ergänzt: Zeiten und Zeilenindex werden angehängt |
+| „," + bloßes `off`/`closed` | überschreibt (Tag ganz geschlossen), wie `opening_hours.js` |
+| „," + Zeitbereich mit `off` | ganzer Wert `null` (nicht in den Daten, ADR-004) |
+
+Steht danach an **keinem** Tag eine Öffnungszeit (`Tu off`, `PH off`,
+`11:00-14:00 off`), ist der Wert `null`. Das ist eine bewusste Abweichung von
+der Spezifikation, die nicht genannte Tage als geschlossen liest. Ein ganzer
+Wert `closed`/`off` bleibt `{ nie: true }`. Gleichheitstest und Gegencheck
+gegen `opening_hours.js` (npm, nur zum Messen) stehen in `UMGESETZT.md`.
 
 **„Öffnet wieder" und „heute"** (2026-12-21). Ist ein Restaurant auswertbar
 geschlossen, zeigt das Popup unter dem Badge „🔴 Jetzt geschlossen" die Zeile
@@ -213,8 +229,10 @@ um …"), die Liste schreibt statt „jetzt geschlossen" „geschlossen bis 18:0
 / „… bis morgen 17:00 Uhr" / „… bis Mittwoch 14:00 Uhr". Ohne Öffnung in 7 Tagen
 (`closed`) bleibt es bei „Jetzt geschlossen". `popupHtml()` und `renderListe()`
 lesen die Uhr **einmal** und reichen `at` an Badge, Zeile und Tabelle weiter.
-Die Tabelle markiert die **letzte** Zeile, deren Tage heute enthalten — dieselbe
-Überschreib-Regel wie im Parser, also passend zum Badge. Kein Markieren, wenn
+Die Tabelle markiert die Zeilen aus `parsed.zeilen[heute]` — nach „;" die
+**letzte**, deren Tage heute enthalten, nach „," auch die ergänzten (ADR-016);
+jede davon trägt „· heute". Weil der Parser die Zeilen liefert, passt die
+Markierung immer zum Badge. Kein Markieren, wenn
 `parseOpeningHoursCached()` `null` liefert, und keine ergänzte Zeile, wenn
 heute in keiner Regel steht. „Heute" ist der Kalendertag: um Sa 01:00 ist ein
 Restaurant über den Freitags-Ausläufer offen, markiert ist die Samstagszeile.

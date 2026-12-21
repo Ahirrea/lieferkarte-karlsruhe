@@ -1360,15 +1360,17 @@
     // Die Tabelle zeigt die Regeln, wie sie eingetragen sind; ausgewertet wird
     // hier nur, welche Zeile „heute" gilt – und das über den einen Parser.
     //
-    // „Heute" hervorheben: markiert wird die Zeile, die laut Parser für den
-    // heutigen Tag gilt. Die Zeilen entstehen aus demselben RULE_RE in
-    // derselben Reihenfolge wie in parseOpeningHoursCached(), und dort
-    // überschreibt eine spätere Regel eine frühere – also zählt die **letzte**
-    // Zeile, deren Tage heute enthalten („Mo-Fr 17-23; We off" am Mittwoch:
-    // „Mi geschlossen"). So passt die Markierung immer zum Badge. Kein
-    // Markieren, wenn der Parser den Text nicht auswerten kann, und keine
-    // ergänzte Zeile, wenn heute in keiner Regel steht (Entscheidung der
-    // Produktverantwortung vom 2026-12-21). Kenntlich über Wort und
+    // „Heute" hervorheben: markiert werden die Zeilen, die laut Parser für den
+    // heutigen Tag gelten – `parsed.zeilen[tag]`. Die Zeilen entstehen aus
+    // demselben RULE_RE in derselben Reihenfolge wie im Parser, und der sagt,
+    // welche gelten: nach „;" nur die letzte („Mo-Fr 17-23; We off" am
+    // Mittwoch: „Mi geschlossen"), nach „," auch die ergänzten
+    // („Mo-Fr 11:30-15:00, Tu-Fr 18:00-22:00" am Mittwoch: beide, ADR-016).
+    // Jede geltende Zeile trägt Wort und Fettdruck (Entscheidung der
+    // Produktverantwortung vom 2026-12-21, Variante A). So passt die
+    // Markierung immer zum Badge. Kein Markieren, wenn der Parser den Text
+    // nicht auswerten kann, und keine ergänzte Zeile, wenn heute in keiner
+    // Regel steht (Entscheidung vom 2026-12-21). Kenntlich über Wort und
     // Fettdruck, die Fläche ist nur Beiwerk (ADR-009: Farbe nie allein).
     function formatOpeningHours(raw, at = berlinNow()) {
       // Umschließende Anführungszeichen/Whitespace aus unsauberen OSM-Werten entfernen.
@@ -1389,17 +1391,11 @@
       while ((m = RULE_RE.exec(s)) !== null) regeln.push([m[1], m[2]]);
 
       const parsed = parseOpeningHoursCached(raw);
-      let heute = -1;
-      if (parsed && parsed.byDay && at.day) {
-        regeln.forEach(([tage], i) => {
-          const d = expandDays(tage);
-          if (d && d !== "skip" && d.has(at.day)) heute = i;
-        });
-      }
+      const heute = new Set(parsed && parsed.zeilen && at.day ? parsed.zeilen[at.day] || [] : []);
 
       const rows = regeln.map(([tage, zeiten], i) => {
         const time = germanizeTimes(zeiten);
-        const h = i === heute ? " heute" : "";
+        const h = heute.has(i) ? " heute" : "";
         return `<span class="day${h}">${esc(germanizeDays(tage))}` +
           (h ? `<span class="heute-wort"> · heute</span>` : "") + `</span>` +
           `<span class="time${time.closed ? " closed" : ""}${h}">${esc(time.text)}</span>`;
@@ -1513,20 +1509,37 @@
     // Bis A-11 steckten Parser und Uhr in openStateNow(). Jetzt liest
     // parseOpeningHours() den Text **ohne Uhr**, und openStateAt() wertet ihn
     // zu einem übergebenen Zeitpunkt in Berliner Wandzeit aus ({ day: 1..7,
-    // minutes }). Die Regeln sind Zeichen für Zeichen die alten: wer hier
+    // minutes }). Beim Umbau blieben die Regeln Zeichen für Zeichen die alten
+    // (seit ADR-016 ergänzt „," statt zu überschreiben, s. u.). Wer hier
     // erweitert, erweitert „jetzt geöffnet", „ab wann wieder" (A-11) und
     // alles Spätere (A-15, „öffnet wieder um …") zugleich. Ein zweiter Parser,
     // in JS oder Python, ist ein Regelbruch.
     //
+    // Regelgrenzen nach der OSM-Spezifikation (ADR-016):
+    // - „;" trennt **normale** Regeln: eine spätere überschreibt die Tage, die
+    //   sie nennt, ganz („Mo-Fr 17-23; We off" -> Mi geschlossen).
+    // - „," trennt eine **Zusatzregel**: sie ergänzt die Tage, statt sie zu
+    //   überschreiben („Mo-Fr 11:30-15:00, Tu-Fr 18:00-22:00" -> Di–Fr mittags
+    //   und abends offen).
+    // - Sonderfall „," + bloßes „off"/„closed" („Mo-Fr 10-20, We off"): der Tag
+    //   ist ganz geschlossen, wie nach „;" (so wertet auch opening_hours.js).
+    //   „," + Zeitbereich mit „off" („…, We 12:00-14:00 off") würde nur diesen
+    //   Bereich herausschneiden – das kommt in den Daten nicht vor und ergibt
+    //   bewusst `null` (ADR-004: unsicher -> unbekannt).
+    //
     // -> null (nicht auswertbar) | { immer: true } (24/7) | { nie: true }
-    //    | { byDay: { 1..7: [{s,e}] } }
+    //    | { byDay: { 1..7: [{s,e}] }, zeilen: { 1..7: [Regelindex, …] } }
+    // `zeilen` sagt je Tag, welche Regeln (in RULE_RE-Reihenfolge) für ihn
+    // gelten – daraus markiert formatOpeningHours() „heute", ohne die
+    // Überschreib-/Ergänzungslogik ein zweites Mal nachzubauen.
     function parseOpeningHours(raw) {
       const s = String(raw).replace(/^["'\s]+|["'\s]+$/g, "");
       if (!s) return null;
       if (s === "24/7") return { immer: true };
       if (/^(off|closed)$/i.test(s)) return { nie: true };
 
-      const byDay = {}; // 1..7 -> [{s,e}] ; spätere Regel überschreibt frühere je Tag
+      const byDay = {};  // 1..7 -> [{s,e}]
+      const zeilen = {}; // 1..7 -> [Regelindex, …]
       const hasDay = new RegExp("\\b(?:" + DAY_TOKEN + ")\\b").test(s);
 
       if (!hasDay) {
@@ -1536,17 +1549,32 @@
         for (let d = 1; d <= 7; d++) byDay[d] = iv;
       } else {
         const covered = new Array(s.length).fill(false);
-        let any = false, m;
+        let any = false, m, ende = 0, idx = -1;
         RULE_RE.lastIndex = 0;
         while ((m = RULE_RE.exec(s)) !== null) {
+          idx++;
+          // Trenner zur vorigen Regel: „," = Zusatzregel, sonst normal.
+          // Was dazwischen steht, prüft der Rest-Check unten.
+          const zusatz = any && /,/.test(s.slice(ende, m.index)) && !/;/.test(s.slice(ende, m.index));
           any = true;
-          for (let i = m.index; i < m.index + m[0].length; i++) covered[i] = true;
+          ende = m.index + m[0].length;
+          for (let i = m.index; i < ende; i++) covered[i] = true;
           const days = expandDays(m[1]);
           if (days === null) return null;
           const iv = parseIntervals(m[2]);
           if (iv === null) return null;
           if (days === "skip") continue; // reine PH/SH-Regel
-          for (const d of days) byDay[d] = iv;
+          const blossOff = /^(off|closed)$/i.test(m[2].trim());
+          if (zusatz && !blossOff && /\b(off|closed)\b/i.test(m[2])) return null;
+          for (const d of days) {
+            if (zusatz && !blossOff) {
+              byDay[d] = (byDay[d] || []).concat(iv);
+              zeilen[d] = (zeilen[d] || []).concat(idx);
+            } else {
+              byDay[d] = iv;
+              zeilen[d] = [idx];
+            }
+          }
         }
         if (!any) return null;
         // Bleibt zwischen den erkannten Regeln noch etwas Bedeutungstragendes übrig
@@ -1557,7 +1585,11 @@
         if (/\d/.test(rest) || /off|closed/i.test(rest) ||
             new RegExp("\\b(?:" + DAY_TOKEN + ")\\b").test(rest)) return null;
       }
-      return { byDay };
+      // Steht an keinem Tag eine Öffnungszeit („Tu off", „PH off"), sagt der
+      // Wert über die übrigen Tage nichts. Die Spezifikation läse sie als
+      // geschlossen; wir lesen sie als „unbekannt" (ADR-004, ADR-016).
+      if (!Object.values(byDay).some(iv => iv.length)) return null;
+      return { byDay, zeilen };
     }
 
     // -> true (offen) | false (geschlossen) | null (unbekannt/nicht auswertbar).

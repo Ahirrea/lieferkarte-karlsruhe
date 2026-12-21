@@ -182,6 +182,11 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   im Popup, wann es wieder öffnet („Öffnet wieder morgen um 11:00 Uhr"), die
   Liste schreibt „geschlossen bis 18:00 Uhr", und in der Öffnungszeiten-Tabelle
   ist die heutige Zeile markiert (siehe [`docs/UMGESETZT.md`](docs/UMGESETZT.md)).
+- [x] **Öffnungszeiten mit „,"-Zusatzregeln** – `Mo-Fr 11:30-15:00, Tu-Fr
+  18:00-22:00` gilt jetzt mittags **und** abends, wie die OSM-Spezifikation es
+  meint, und ein Wert wie `Tu off` heißt „unbekannt" statt an allen Tagen
+  „geschlossen"
+  ([`ADR-016`](docs/entscheidungen/ADR-016-oeffnungszeiten-komma-ergaenzt-nur-off-ist-unbekannt.md)).
 
 **Offen:**
 
