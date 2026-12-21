@@ -11,6 +11,7 @@ Nur Standardbibliothek – keine externen Pakete nötig.
 import json
 import math
 import os
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -212,6 +213,56 @@ def build_feed(conn):
     }
 
 
+# Erlaubte Zeichen einer Rufnummer: Ziffern, ``+`` nur am Anfang, dazu die
+# üblichen Trenner samt typografischer Striche (U+2010 bis U+2013).
+_PHONE_CHARS = re.compile(r"\+?[0-9 ()./\-\u2010-\u2013]+")
+# Was vor einem ``/`` stehen darf: höchstens ``+49`` und fünf Ziffern Vorwahl.
+_PHONE_AREA = re.compile(r"(?:\+49)?[0-9]{1,5}")
+_PHONE_TEL = re.compile(r"\+[1-9][0-9]{7,14}")
+
+
+def _phone_digits(text):
+    """Trenner entfernen und ``00`` am Anfang als ``+`` schreiben."""
+    return re.sub(r"^00", "+", re.sub(r"[^+0-9]", "", text))
+
+
+def _phone_tel(text):
+    """Eine einzelne Schreibweise in ``+49…`` umwandeln, im Zweifel ``None``."""
+    number = text.replace("(0)", "")
+    if not _PHONE_CHARS.fullmatch(number):
+        return None
+    # „0721/1234567" ist eine Nummer, „0721 12345/46" sind zwei.
+    if "/" in number:
+        area, _, rest = number.partition("/")
+        if "/" in rest or not _PHONE_AREA.fullmatch(_phone_digits(area)):
+            return None
+    tel = _phone_digits(number)
+    if tel.startswith("0"):
+        tel = "+49" + tel[1:]
+    elif tel.startswith("+490"):
+        tel = "+49" + tel[4:]
+    # Keine deutsche Vorwahl beginnt nach der Ländervorwahl noch mit 0.
+    if tel.startswith("+490") or not _PHONE_TEL.fullmatch(tel):
+        return None
+    return tel
+
+
+def _phone_link(raw):
+    """Rohtext aus OSM in ``{"tel": …, "text": …}`` umwandeln oder ``None``.
+
+    ``tel`` besteht nur aus ``+`` und Ziffern, ``text`` ist die Schreibweise
+    aus OSM. Die erste brauchbare Nummer gewinnt. Was nicht eindeutig ist,
+    fällt weg: Eine falsch zusammengesetzte Nummer klingelt bei Fremden.
+    Eine fehlende Vorwahl wird deshalb auch nicht als 0721 geraten.
+    """
+    for part in re.split(r"[;,]", raw or ""):
+        text = " ".join(part.split())
+        tel = _phone_tel(text)
+        if tel:
+            return {"tel": tel, "text": text}
+    return None
+
+
 def export():
     if not os.path.exists(DB_PATH):
         print(f"DB nicht gefunden: {DB_PATH}", file=sys.stderr)
@@ -223,11 +274,13 @@ def export():
     conn.row_factory = sqlite3.Row
     try:
         restaurants = []
+        with_phone_tag = 0
         for r in conn.execute(
             "SELECT place_id, name, address, lat, lng, website, delivery, takeaway,"
-            " opening_hours, cuisine, business_status, first_seen, last_seen"
+            " opening_hours, cuisine, phone, business_status, first_seen, last_seen"
             " FROM restaurants WHERE active = 1 ORDER BY name COLLATE NOCASE"
         ):
+            with_phone_tag += bool(r["phone"])
             restaurants.append({
                 "placeId": r["place_id"],
                 "name": r["name"],
@@ -240,6 +293,8 @@ def export():
                 "openingHours": r["opening_hours"],
                 # Küchenstile als Liste; leer = nicht getaggt (unbekannt).
                 "cuisines": r["cuisine"].split(";") if r["cuisine"] else [],
+                # Wählbare Nummer oder null (nicht getaggt oder nicht eindeutig).
+                "phone": _phone_link(r["phone"]),
                 "businessStatus": r["business_status"],
                 "firstSeen": r["first_seen"],
                 "lastSeen": r["last_seen"],
@@ -284,6 +339,11 @@ def export():
         print(f"Geschrieben: {OUT_PATH} ({len(restaurants)} Restaurants, "
               f"{len(changes)} Änderungen, {feed['total']} im Feed "
               f"seit {feed['since'] or '–'}).")
+        # Nur Zahlen, keine Nummern: Das Log der GitHub Action ist öffentlich.
+        usable = [r for r in restaurants if r["phone"]]
+        print(f"Telefon: {with_phone_tag} getaggt, davon {len(usable)} "
+              f"brauchbar, davon {sum(r['delivery'] is True for r in usable)} "
+              f"Lieferdienste.")
         return 0
     finally:
         conn.close()

@@ -88,6 +88,7 @@ def init_db(conn):
             takeaway        INTEGER,          -- 1/0/NULL (NULL = unbekannt / nicht getaggt) -- Abholung
             opening_hours   TEXT,             -- OSM-Tag opening_hours (Rohtext, NULL = nicht getaggt)
             cuisine         TEXT,             -- Küchenstil, normalisiert & ";"-getrennt (NULL = nicht getaggt)
+            phone           TEXT,             -- OSM-Tags phone/contact:phone (Rohtext, NULL = nicht getaggt)
             business_status TEXT,
             active          INTEGER NOT NULL DEFAULT 1,   -- 0 = als REMOVED markiert
             first_seen      TEXT NOT NULL,
@@ -121,6 +122,8 @@ def init_db(conn):
         conn.execute("ALTER TABLE restaurants ADD COLUMN opening_hours TEXT")
     if "cuisine" not in cols:
         conn.execute("ALTER TABLE restaurants ADD COLUMN cuisine TEXT")
+    if "phone" not in cols:
+        conn.execute("ALTER TABLE restaurants ADD COLUMN phone TEXT")
     conn.commit()
 
 
@@ -227,6 +230,21 @@ def _osm_cuisine(val):
     return ";".join(keys) or None
 
 
+def _osm_phone(tags):
+    """``phone`` und ``contact:phone`` als Rohtext, mit ``; `` verbunden.
+
+    Bewusst nicht normalisiert: Die wählbare Nummer macht erst ``export.py``
+    daraus. So lässt sich eine Regel nachbessern und neu exportieren, ohne
+    auf den nächsten Scan zu warten (A-7).
+    """
+    values = []
+    for key in ("phone", "contact:phone"):
+        value = (tags.get(key) or "").strip()
+        if value and value not in values:
+            values.append(value)
+    return "; ".join(values) or None
+
+
 def normalize_osm(el):
     """OSM-Element in ein flaches Dict umwandeln."""
     tags = el.get("tags", {})
@@ -247,6 +265,7 @@ def normalize_osm(el):
         "takeaway": _osm_yesno(tags.get("takeaway")),   # Abholung
         "opening_hours": tags.get("opening_hours"),      # Öffnungszeiten (Rohtext)
         "cuisine": _osm_cuisine(tags.get("cuisine")),    # Küchenstil (normalisiert)
+        "phone": _osm_phone(tags),                       # Telefon (Rohtext)
         "business_status": None,   # OSM kennt kein Google-"businessStatus"
     }
 
@@ -281,11 +300,13 @@ def sync_places(conn, places, mode, scan_ts):
             conn.execute(
                 "INSERT INTO restaurants"
                 " (place_id, name, address, lat, lng, website, delivery, takeaway,"
-                "  opening_hours, cuisine, business_status, active, first_seen, last_seen)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                "  opening_hours, cuisine, phone, business_status, active,"
+                "  first_seen, last_seen)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
                 (pid, p["name"], p["address"], p["lat"], p["lng"], p["website"],
                  p["delivery"], p.get("takeaway"), p.get("opening_hours"),
-                 p.get("cuisine"), p["business_status"], scan_ts, scan_ts),
+                 p.get("cuisine"), p.get("phone"), p["business_status"],
+                 scan_ts, scan_ts),
             )
             log_change(conn, pid, "NEW", None, p["name"], scan_ts)
             continue
@@ -315,6 +336,9 @@ def sync_places(conn, places, mode, scan_ts):
         # Küchenstil (cuisine) wird bewusst NICHT protokolliert: Umtaggen in OSM
         # (z. B. "pizza" -> "pizza;italian") ist häufig und für den
         # Änderungs-Feed ohne Aussagekraft – der aktuelle Wert genügt.
+        # Dasselbe gilt für die Telefonnummer (phone, ADR-005): Eine
+        # nachgetragene Nummer ist eine Neuigkeit über die Datenlage, und alte
+        # Nummern blieben sonst dauerhaft in ``changes`` stehen.
 
         # Wiederauferstehung: war als REMOVED markiert, jetzt wieder da
         if old_active == 0:
@@ -322,11 +346,12 @@ def sync_places(conn, places, mode, scan_ts):
 
         conn.execute(
             "UPDATE restaurants SET name=?, address=?, lat=?, lng=?, website=?,"
-            " delivery=?, takeaway=?, opening_hours=?, cuisine=?, business_status=?,"
-            " active=1, last_seen=? WHERE place_id=?",
+            " delivery=?, takeaway=?, opening_hours=?, cuisine=?, phone=?,"
+            " business_status=?, active=1, last_seen=? WHERE place_id=?",
             (p["name"], p["address"], p["lat"], p["lng"], p["website"],
              p["delivery"], new_takeaway, p.get("opening_hours"),
-             p.get("cuisine"), p["business_status"], scan_ts, pid),
+             p.get("cuisine"), p.get("phone"), p["business_status"],
+             scan_ts, pid),
         )
 
     # REMOVED-Erkennung nur im Voll-Scan.
@@ -338,7 +363,10 @@ def sync_places(conn, places, mode, scan_ts):
             (scan_ts,),
         ).fetchall()
         for pid, name in stale:
-            conn.execute("UPDATE restaurants SET active = 0 WHERE place_id = ?", (pid,))
+            # Die Nummer eines aus OSM verschwundenen Restaurants nicht
+            # aufbewahren (A-7); kommt es zurück, füllt der Scan sie neu.
+            conn.execute("UPDATE restaurants SET active = 0, phone = NULL"
+                         " WHERE place_id = ?", (pid,))
             log_change(conn, pid, "REMOVED", name, None, scan_ts)
 
     conn.commit()

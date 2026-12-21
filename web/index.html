@@ -1830,6 +1830,11 @@
       if (r.website) {
         html += `<br><a class="popup-link" href="${esc(r.website)}" target="_blank" rel="noopener">Zur Website &amp; bestellen →</a>`;
       }
+      // Die Nummer steht immer ausgeschrieben da: Am Desktop öffnet `tel:` oft
+      // nichts. Ohne eindeutige Nummer (export.py) entfällt die Zeile (A-7).
+      if (r.phone && r.phone.tel) {
+        html += `<br><a class="popup-link" href="tel:${esc(r.phone.tel)}">📞 Anrufen: ${esc(r.phone.text || r.phone.tel)}</a>`;
+      }
 
       // Meldemöglichkeit: immer anzeigen. Der Text kann per URL nicht in die
       // OSM-Notiz vorbefüllt werden, deshalb kopieren wir ihn in die Zwischenablage

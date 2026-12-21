@@ -113,6 +113,80 @@ class ExportTest(ExportCase):
         self.assertFalse(os.path.exists(self.out_path))
 
 
+class PhoneLinkTest(unittest.TestCase):
+    """Rohtext -> wählbare Nummer. Alle Nummern sind erfunden (A-7)."""
+
+    KARLSRUHE = "+497211234567"
+
+    def _tel(self, raw):
+        link = export._phone_link(raw)
+        if link is None:
+            return None
+        self.assertEqual(set(link), {"tel", "text"})
+        self.assertRegex(link["tel"], r"\A\+[1-9][0-9]{7,14}\Z")
+        return link["tel"]
+
+    def test_schreibweisen_derselben_nummer(self):
+        for raw in ("+49 721 1234567", "0049 721 1234567", "0721/1234567",
+                    "0721 / 1234567", "(0721) 1234567", "0721 - 123 45 67",
+                    "0721\u20131234567", "0721.123.4567", "+49 721/1234567",
+                    "+49 (0)721 1234567", "+49 (0)721/1234567",
+                    "+49 0721 1234567", "0049 (0) 721 1234567",
+                    "0721\u00a01234567"):
+            with self.subTest(raw=raw):
+                self.assertEqual(self._tel(raw), self.KARLSRUHE)
+
+    def test_erste_brauchbare_nummer_gewinnt(self):
+        for raw in ("0721 1234567; 0170 1234567", "0721 1234567, 0170 1234567",
+                    "siehe Website; 0721 1234567", "1234567;0721 1234567"):
+            with self.subTest(raw=raw):
+                self.assertEqual(export._phone_link(raw),
+                                 {"tel": self.KARLSRUHE, "text": "0721 1234567"})
+
+    def test_mobil_und_ausland_bleiben(self):
+        self.assertEqual(self._tel("0170 1234567"), "+491701234567")
+        self.assertEqual(self._tel("+33 3 88 12 34 56"), "+33388123456")
+
+    def test_text_ist_die_schreibweise_aus_osm(self):
+        self.assertEqual(export._phone_link("  +49 (0)721 \t 1234567 ")["text"],
+                         "+49 (0)721 1234567")
+
+    def test_im_zweifel_keine_nummer(self):
+        for raw in (None, "", " ; ,", "+", "0721 12345/46", "0721/12345/46",
+                    "/0721 1234567", "1234567", "110", "0721 12",
+                    "+49 00721 1234567", "0721 1234567 ext. 4",
+                    "0721 1234567 +49 170 1234567",
+                    "0721 1234567 0170 1234567", "javascript:alert(1)",
+                    "\u0660\u0667\u0662\u0661 1234567",
+                    '0721 1234567"><script>'):
+            with self.subTest(raw=raw):
+                self.assertIsNone(self._tel(raw))
+
+
+class PhoneExportTest(ExportCase):
+    def test_json_feld_und_zaehlzeile_ohne_nummern(self):
+        seed_db(self.db_path, [
+            make_place("node/1", delivery=1, phone="0721/1234567"),
+            make_place("node/2", phone="0170 1234567"),
+            make_place("node/3", delivery=1, phone="1234567"),
+            make_place("node/4", delivery=1),
+        ], ts=TS2)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(export.export(), 0)
+        with open(self.out_path, encoding="utf-8") as fh:
+            phones = {r["placeId"]: r["phone"] for r in json.load(fh)["restaurants"]}
+        self.assertEqual(phones, {
+            "node/1": {"tel": "+497211234567", "text": "0721/1234567"},
+            "node/2": {"tel": "+491701234567", "text": "0170 1234567"},
+            "node/3": None, "node/4": None,
+        })
+        self.assertIn("Telefon: 3 getaggt, davon 2 brauchbar, davon 1 Lieferdienste.",
+                      out.getvalue())
+        # Das Log der GitHub Action ist öffentlich.
+        self.assertNotIn("1234567", out.getvalue())
+
+
 class FeedTest(ExportCase):
     """Änderungs-Feed („Diese Woche neu …") – ``feed`` in restaurants.json."""
 

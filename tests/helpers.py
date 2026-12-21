@@ -31,6 +31,7 @@ def make_place(pid, **overrides):
         "takeaway": None,
         "opening_hours": None,
         "cuisine": None,
+        "phone": None,
         "business_status": None,
     }
     place.update(overrides)
