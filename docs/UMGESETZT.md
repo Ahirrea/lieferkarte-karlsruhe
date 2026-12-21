@@ -913,3 +913,37 @@ Leerzustand, beide Layout-Pfade mit echtem Leaflet · `passt()` mit Chip
 +0,45 ms bei 4× Drosselung, `render()` wird durch weniger Marker schneller ·
 59 Unittests grün · Screenshots mit echten Kacheln **vor** dieser Doku
 vorgelegt und freigegeben. `CACHE_VERSION` → `v13`.
+
+---
+
+## Telefonnummer im Popup ✅
+
+**Was:** Steht in OSM eine Nummer, zeigt das Popup unter dem Website-Link (oder
+an dessen Stelle) „📞 Anrufen: 0721/1234567" als `tel:`-Link. Ohne Nummer steht
+dort nichts.
+
+Anforderung: [A-7](./anforderungen/A-7-telefonnummer.md). Kein neues ADR: Dass
+Änderungen nicht protokolliert werden, folgt aus
+[ADR-005](./entscheidungen/ADR-005-cuisine-nicht-protokollieren.md).
+
+**Umsetzung:** `scanner.py` speichert `phone`/`contact:phone` als Rohtext in der
+Spalte `phone`, `_phone_link()` in `export.py` macht daraus `{tel, text}` oder
+`null`, `popupHtml()` zeigt es an.
+
+**Der Haken – im Zweifel keine Nummer:** Eine falsch zusammengesetzte Nummer
+klingelt bei Fremden. `0721 12345/46` oder eine Nummer ohne Vorwahl fällt
+deshalb weg, statt geraten zu werden. Weil die echten Schreibweisen erst der Scan
+zeigt, liegt der Rohtext in der DB: Regeln lassen sich nachbessern und sofort
+neu exportieren.
+
+**Der Preis:** Eine in OSM gelöschte Nummer bleibt in alten Commits stehen; das
+sagt [`DATENSCHUTZ.md`](../DATENSCHUTZ.md) offen. Vermeidbare Kopien gibt es
+nicht: kein Eintrag in `changes`, und `REMOVED` leert die Spalte.
+
+**Geprüft:** 80 Unittests grün · ohne Nummern alle 888 Popups gleich wie vorher
+(drei Uhrzeiten) · mit erfundenen Nummern bei 360 und 1280 px mit echtem Leaflet:
+sichtbar, treffbar, Tabfolge, Umbruch, entschärfte Sonderzeichen · Screenshots
+**vor** dieser Doku abgenommen. `CACHE_VERSION` → `v16`.
+
+**Noch nicht bestätigt:** Abdeckung und echte Schreibweisen. Beides zeigt erst
+der erste Scan mit der neuen Spalte.

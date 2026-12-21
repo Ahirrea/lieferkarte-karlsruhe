@@ -62,7 +62,8 @@ cd web && python3 -m http.server 8000
 das Karlsruher Zentrum ab (`nwr(around:...)`, `out center tags`). Aus den Tags
 werden Name, Adresse (`addr:*`), Koordinaten, `website`/`contact:website`,
 `delivery` und `takeaway` (`yes`/`only` → 1, `no` → 0, sonst unbekannt),
-`opening_hours` (Rohtext) und `cuisine` (Küchenstil) übernommen.
+`opening_hours` (Rohtext), `cuisine` (Küchenstil) und `phone`/`contact:phone`
+(Telefon, Rohtext) übernommen.
 
 **`cuisine` wird normalisiert** (`_osm_cuisine()`): OSM erlaubt mehrere Werte in
 einem Tag und beliebige Schreibweise (`pizza;italian`, `Pizza; Kebab`,
@@ -74,6 +75,23 @@ nichtssagende Werte (`yes`, `no`, `unknown`, `fixme`, `other`) fallen weg,
 (leere Liste = unbekannt), die deutschen Bezeichnungen liegen im Frontend
 (`CUISINE_LABELS`). Änderungen am Küchenstil werden **nicht** protokolliert
 (siehe [`UMGESETZT.md`](./UMGESETZT.md)).
+
+**`phone` bleibt Rohtext in der DB** (`_osm_phone()`: beide Tags mit `; `
+verbunden, `phone` zuerst). Erst `_phone_link()` in `export.py` macht daraus das
+JSON-Feld, damit eine nachgebesserte Regel ohne neuen Scan wirkt:
+
+```json
+"phone": { "tel": "+497211234567", "text": "0721/1234567" }
+```
+
+`tel` ist `+` und 8 bis 15 Ziffern, `text` die Schreibweise aus OSM. Getrennt
+wird an `;` und `,`, die erste brauchbare Nummer gewinnt. Ein `/` gilt nur direkt
+nach der Vorwahl. Fehlende Vorwahl, fremde Zeichen oder Mehrdeutiges
+(`0721 12345/46`) ergeben `null`; alle Fälle stehen in `PhoneLinkTest`.
+Änderungen werden nicht protokolliert
+([ADR-005](./entscheidungen/ADR-005-cuisine-nicht-protokollieren.md)), und
+`REMOVED` leert die Spalte. `export.py` gibt die Abdeckung aus („Telefon: …
+getaggt, davon … brauchbar"), im Actions-Log nur als Zahlen, nie als Nummern.
 
 Der Endpoint ist per Umgebungsvariable überschreibbar, falls ein Spiegelserver
 nötig wird:
@@ -635,10 +653,9 @@ lieferkarte-karlsruhe/
 Overpass liefert alle Tags eines Objekts kostenlos mit – zusätzliche Felder
 kosten nichts extra. Nützliche OSM-Tags:
 
-Bereits übernommen: `delivery`, `takeaway`, `opening_hours`, `cuisine`
+Bereits übernommen: `delivery`, `takeaway`, `opening_hours`, `cuisine`, `phone`
 (siehe „Overpass-Abfrage" oben). Weitere Kandidaten:
 
-- `phone` / `contact:phone`: Telefon
 - `wheelchair`: Rollstuhl-Zugänglichkeit (`yes`/`limited`/`no`)
 - `outdoor_seating`: Außenbereich (`yes`/`no`)
 
@@ -646,7 +663,6 @@ Um sie zu übernehmen, in `scanner.py` einfach in `normalize_osm()` aus `tags`
 lesen (der Query holt bereits alle Tags über `out ... tags`):
 
 ```python
-"phone": tags.get("phone") or tags.get("contact:phone"),
 "wheelchair": tags.get("wheelchair"),
 ```
 

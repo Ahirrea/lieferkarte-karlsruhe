@@ -26,7 +26,7 @@ Statt durch Wolt, Uber Eats oder anderen Apps zu bestellen (die Restaurants oft 
 
 1. Website öffnen: https://ahirrea.github.io/lieferkarte-karlsruhe/
 2. Suche nutzen oder auf der Karte durchschauen
-3. Restaurant anklicken → zur Website und bestellen
+3. Restaurant anklicken → zur Website oder anrufen und bestellen
 
 Die Seite hat keine Cookie-Banner, kein Tracking, keine Ads. Punkt.
 
@@ -197,12 +197,17 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   Mit allen Filtern kombinierbar, standardmäßig aus, teilbar als `?spaet=1`
   ([`docs/anforderungen/A-15`](docs/anforderungen/A-15-nach-22-uhr-offen.md)).
 
+- [x] **Direkt anrufen** – steht in OpenStreetMap eine Telefonnummer, zeigt das
+  Popup „📞 Anrufen: …", auch dort, wo es keine Website gibt. Die Nummern füllt
+  der erste Scan nach dem Einbau
+  ([`docs/anforderungen/A-7`](docs/anforderungen/A-7-telefonnummer.md)).
+
 **Offen:**
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
-- [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline
-  und seit dem Review vom 2026-12-20 zehn weitere Ideen
+- [ ] **Größere UX-Umbauten** als Anforderungen: A-9 und seit dem Review vom
+  2026-12-20 zehn weitere Ideen
   (A-10, A-12 bis A-14, A-16 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 

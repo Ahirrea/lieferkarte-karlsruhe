@@ -44,7 +44,8 @@ Restaurant. Kein Konto, keine App-Installation als Voraussetzung.
 ## 3. Ziele
 
 - Auf einen Blick zeigen, welche Restaurants in Karlsruhe **selbst** liefern oder
-  Abholung anbieten — mit direktem Link zur Website oder zum Bestellformular.
+  Abholung anbieten — mit direktem Link zur Website oder zum Bestellformular
+  und, wo OSM eine Nummer kennt, zum Anrufen.
 - Im eigenen Umkreis suchbar: Suche, „In meiner Nähe", Filter nach Lieferstatus,
   Öffnungszeit („nur jetzt geöffnet", „nach 22 Uhr offen") und Küchenstil.
 - „🆕 Diese Woche": was seit dem letzten Scan neu ist oder sich geändert hat.

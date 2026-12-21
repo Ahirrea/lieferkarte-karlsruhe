@@ -286,16 +286,16 @@ Kandidaten“ zu „Bereits übernommen“), `README.md`, `docs/UMGESETZT.md`,
 
 ## Definition of Done
 
-- [ ] `init_db()` legt `phone` in neuen und bestehenden DBs an; die committete
+- [x] `init_db()` legt `phone` in neuen und bestehenden DBs an; die committete
       `data/restaurants.db` ist migriert, `python3 export.py` läuft lokal.
-- [ ] Alle Fälle der Regel-Tabelle stehen als Test und sind grün, ebenso die
+- [x] Alle Fälle der Regel-Tabelle stehen als Test und sind grün, ebenso die
       gesamte Suite.
-- [ ] Keine Änderung der Nummer erzeugt einen Eintrag in `changes`.
-- [ ] Ohne Nummern sind alle 888 Popups unverändert (HTML-Vergleich alt gegen neu).
-- [ ] Mit Nummer: Link mit gültigem `tel:`, in beiden Layout-Pfaden geprüft,
+- [x] Keine Änderung der Nummer erzeugt einen Eintrag in `changes`.
+- [x] Ohne Nummern sind alle 888 Popups unverändert (HTML-Vergleich alt gegen neu).
+- [x] Mit Nummer: Link mit gültigem `tel:`, in beiden Layout-Pfaden geprüft,
       Screenshot abgenommen.
-- [ ] `DATENSCHUTZ.md` angepasst, `CACHE_VERSION` erhöht, Attribution unverändert.
-- [ ] Doku nachgezogen, Status 🏁.
+- [x] `DATENSCHUTZ.md` angepasst, `CACHE_VERSION` erhöht, Attribution unverändert.
+- [x] Doku nachgezogen, Status 🏁.
 - [ ] **Nach dem ersten Scan:** Abdeckung hier eintragen (gesamt, Lieferdienste,
       die 9 ohne Website) und die verworfenen Schreibweisen durchsehen.
 
@@ -311,3 +311,21 @@ Kandidaten“ zu „Bereits übernommen“), `README.md`, `docs/UMGESETZT.md`,
    (06:00 UTC, startet oft Stunden später). Wird es später, muss man keine Woche
    warten: Der Workflow lässt sich im „Actions“-Tab auch von Hand starten
    (`workflow_dispatch`).
+
+## Umgesetzt am 2026-12-21
+
+Gebaut wie verfeinert, nach Nachmessung ohne Abweichung (888/354, 67/9, 243/95,
+263/97). Die Screenshots hat die Produktverantwortung am selben Tag abgenommen.
+
+- 80 Unittests grün, jede Zeile der Regel-Tabelle ist ein Testfall.
+- Migration: alle bisherigen Spalten, `changes` und `scan_runs` unverändert. Die
+  JSON unterscheidet sich nur in `phone: null` und `generatedAt` (484,2 KB).
+- Alle 888 Popups alt gegen neu gleich, zu drei Uhrzeiten.
+- 360 und 1280 px mit echtem Leaflet: alle Kombinationen aus Nummer und Website,
+  fehlendes Feld, eingeschleustes HTML, Umbruch, Klickziel und Tabfolge.
+
+**Über die Spezifikation hinaus:** Die Datenschutzseite gibt es zweimal. Verlinkt
+ist `web/datenschutz.html`, nicht `DATENSCHUTZ.md`; beide sind angepasst.
+
+**Nicht mit echten Daten bestätigt:** Overpass ist aus der Web-Session gesperrt.
+Die Abdeckung steht nach dem ersten Scan im Actions-Log („Telefon: …“).

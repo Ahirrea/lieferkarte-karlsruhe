@@ -1,7 +1,8 @@
 # Datenschutz & Hinweise
 
 Dies ist ein **privates, nicht-kommerzielles Projekt**. Es werden keine
-personenbezogenen Daten erhoben, gespeichert oder verarbeitet.
+personenbezogenen Daten **der Besucherinnen und Besucher** erhoben, gespeichert
+oder verarbeitet.
 
 ## Datenschutz auf einen Blick
 
@@ -42,7 +43,7 @@ funktioniert.
 ## Externe Inhalte
 
 ### OpenStreetMap
-- **Was:** Restaurantdaten (Name, Adresse, Lieferstatus) **und** Kartenkacheln
+- **Was:** Restaurantdaten (Name, Adresse, Telefonnummer, Lieferstatus) **und** Kartenkacheln
 - **Betreiber:** OpenStreetMap Foundation
 - **Lizenz der Daten:** ODbL (Open Database License)
 - **Datenschutzerklärung:** https://wiki.openstreetmap.org/wiki/Privacy_Policy
@@ -51,6 +52,21 @@ Die Restaurantdaten werden vorab per Overpass-API abgerufen und statisch
 ausgeliefert – beim Aufruf der Seite findet dazu **kein** Live-Request an OSM
 statt. Beim Nachladen der Kartenkacheln können die OSM-Tile-Server (wie bei
 jeder Kartenbibliothek) technische Zugriffsdaten wie die IP-Adresse erfassen.
+
+## Telefonnummern der Restaurants
+
+Hat ein Restaurant in OpenStreetMap eine Telefonnummer (Tags `phone` oder
+`contact:phone`), zeigt die Karte sie als Anruf-Link. Diese Angaben sind dort
+öffentlich; darunter können auch Mobilnummern sein.
+
+- **Der Anruf-Link überträgt nichts an die Lieferkarte.** Er öffnet nur die
+  Telefon-App deines Geräts.
+- **Nummer entfernen lassen:** Lösche sie in
+  [OpenStreetMap](https://www.openstreetmap.org) oder melde sie dort per
+  OSM-Notiz (siehe „Fehler melden"). Sobald sie in OpenStreetMap gelöscht ist,
+  verschwindet sie mit dem nächsten wöchentlichen Scan von der Karte.
+- **Ältere Versionen:** Die Daten liegen in einem öffentlichen Git-Repository.
+  In dessen älteren Versionen bleibt eine gelöschte Nummer enthalten.
 
 ## Haftung für Inhalte
 
