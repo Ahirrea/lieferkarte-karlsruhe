@@ -94,9 +94,9 @@ nach `web/restaurants.json`:
 
 ```json
 "feed": {
-  "since": "2026-07-14T16:07:05+00:00",   // Fensterbeginn
+  "since": "2026-07-14T16:07:05+00:00",   // Vergleichs-Scan (selbst nicht im Fenster)
   "until": "2026-07-21T16:07:05+00:00",   // Anker = jüngster Scan
-  "windowDays": 7,
+  "windowDays": 7,                         // tatsächliche Länge, gerundet
   "total": 245,                            // Änderungen im Fenster (ungekappt)
   "counts": { "NEW": 3, "TAKEAWAY_CHANGED": 242 },
   "items": [
@@ -107,17 +107,32 @@ nach `web/restaurants.json`:
 }
 ```
 
-Drei Regeln, die dabei absichtlich so sind:
+Vier Regeln, die dabei absichtlich so sind:
 
-1. **Zeitfenster ab dem letzten Scan** (`FEED_WINDOW_DAYS = 7`), nicht ab
-   „jetzt" – sonst wäre der Feed leer, wenn der Export Tage nach dem Scan läuft.
+1. **Das Fenster läuft von Scan zu Scan** (`_feed_window()`), nicht „minus 7
+   Tage" und nicht ab „jetzt". Verglichen wird mit dem jüngsten Scan, der
+   mindestens `FEED_MIN_SCAN_GAP_DAYS` (6) Tage vor dem letzten liegt; ohne
+   einen solchen mit dem Erstimport. Im Wochentakt sind das genau die
+   Änderungen des letzten Scans, unabhängig von der Startzeit. Ein Zusatz-Scan
+   unter der Woche kommt hinzu, statt die Sonntagsmeldungen zu verdrängen.
+   Ohne `scan_runs` gelten `FEED_FALLBACK_DAYS` (7) vor der jüngsten Änderung.
 2. **Der Erstimport bleibt draußen.** Der erste Scan protokolliert jedes
-   Restaurant als `NEW`; alles mit dem Zeitstempel des ersten
-   `scan_runs`-Eintrags wird ausgeblendet (sonst „883 neu diese Woche").
+   Restaurant als `NEW`; das Fenster beginnt deshalb frühestens *nach* dem
+   ersten `scan_runs`-Eintrag (sonst „883 neu diese Woche").
 3. **Pro Änderungsart max. `FEED_MAX_PER_TYPE` (12) Einträge** in `items` –
    `counts` nennt trotzdem die vollständige Zahl, die Anzeige ergänzt „… und N
    weitere". Hält die JSON klein, wenn ein Massen-Ereignis auftritt (z. B. 245
    neu getaggte `takeaway`-Werte auf einen Schlag).
+4. **Neu gezeichnet ist nicht neu** (`_redrawn_ids()`). Ein `NEW` und ein
+   `REMOVED` aus demselben Scan mit gleichem Namen (getrimmt, ohne
+   Groß-/Kleinschreibung) und unter `FEED_REDRAWN_MAX_METERS` (50) Abstand
+   fallen aus `items` **und** `counts`. `changes` und `recentChanges` behalten
+   beide IDs.
+
+Hat der jüngste Scan nichts gefunden, sagt das Panel das mit Datum
+(`feed.until`): als Leerzustand oder, wenn noch ältere Meldungen der Woche im
+Fenster liegen, als Hinweis über der Liste (kein Eintrag mit `detectedAt` =
+`until`).
 
 Die Einträge sind mit Name/Adresse/Koordinaten aus `restaurants` angereichert
 (LEFT JOIN), damit die Karte sie anspringen kann – auch `REMOVED`-Einträge, die

@@ -110,6 +110,25 @@ Feldbeschreibung: [`TECHNICAL.md`](./TECHNICAL.md).
    der Export Tage nach dem Scan läuft. Anker ist der jüngste
    `scan_runs`-Zeitstempel.
 
+**Nachgebessert am 2026-12-21** – drei Fehler, durch die „neu" nicht neu hieß:
+
+- **Fenster von Scan zu Scan** statt „minus 7 Tage". Der Sonntags-Scan startet
+  um Stunden versetzt; lag er früher als in der Vorwoche, standen deren
+  Meldungen ein zweites Mal im Feed (2026-08-02 wegen 1 min 59 s). Vergleich ist
+  jetzt der jüngste Scan, der mindestens 6 Tage zurückliegt.
+- **Neu gezeichnete Restaurants** (neue OSM-ID, gleicher Name, gleicher Scan,
+  unter 50 m) sind keine Meldung mehr. Das Protokoll `changes` bleibt, wie es
+  ist.
+- **Ein leerer Scan wird genannt:** „Beim Scan am … gab es keine Änderungen in
+  OpenStreetMap."
+
+Geprüft: `build_feed()` für jeden echten Scan seit Juli nachgerechnet – ab dem
+2026-08-02 zeigt jede Woche genau ihren eigenen Scan, abzüglich der fünf
+bekannten Phantom-Paare. Feed vom 20.12.: 9 → 2 Meldungen (Wegahta neu,
+Waldschänke weg). Panel mit echtem Leaflet bei 390 und 1280 px in drei Fällen
+(echt, leerer Scan, leerer Zusatz-Scan am Mittwoch). 67 Unittests grün.
+`CACHE_VERSION` → `v15`.
+
 **Bewusst nicht gemacht:** „neu" heißt *neu in OpenStreetMap erfasst*, nicht „neu
 eröffnet" – das lässt sich aus OSM-Daten nicht unterscheiden. Ein Hinweis dazu
 steht im Panel, statt eine Aussage zu treffen, die die Daten nicht tragen.

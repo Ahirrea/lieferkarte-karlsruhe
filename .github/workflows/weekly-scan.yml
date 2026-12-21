@@ -105,7 +105,7 @@ jobs:
             NEW=$(jq -r '.feed.counts.NEW // 0' web/restaurants.json)
             echo "✅ **Restaurants found:** $COUNT" >> $GITHUB_STEP_SUMMARY
             echo "📅 **Last updated:** $UPDATED" >> $GITHUB_STEP_SUMMARY
-            echo "🆕 **Feed (letzte 7 Tage):** $CHANGES Änderungen, davon $NEW neu" >> $GITHUB_STEP_SUMMARY
+            echo "🆕 **Feed (seit dem Vorwochen-Scan):** $CHANGES Änderungen, davon $NEW neu" >> $GITHUB_STEP_SUMMARY
           else
             echo "⚠️ restaurants.json not generated" >> $GITHUB_STEP_SUMMARY
           fi

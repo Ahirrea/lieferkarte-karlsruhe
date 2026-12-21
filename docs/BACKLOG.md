@@ -263,7 +263,7 @@ geschrieben. Das Panel zeigte trotzdem die vier Änderungen vom 26.07., und zwar
 weil sie um **1 min 59 s** im Fenster lagen. Das ist kein Anzeigefehler,
 sondern ein Zufall, der wie ein Hängenbleiben aussieht.
 
-- [ ] **Feed-Fenster an der Scan-Grenze ausrichten statt an „minus 7 Tage".**
+- [x] **Feed-Fenster an der Scan-Grenze ausrichten statt an „minus 7 Tage".**
   `build_feed()` (`export.py`) rechnet `since = MAX(scan_runs.started_at) −
   FEED_WINDOW_DAYS`, also ein starres 7-Tage-Fenster ab dem jüngsten Scan. Weil
   der Sonntags-Workflow von Woche zu Woche um Minuten versetzt startet,
@@ -282,7 +282,12 @@ sondern ein Zufall, der wie ein Hängenbleiben aussieht.
   auseinander liegen. `windowDays` in der JSON und `#feedRange` im Frontend
   zeigen das Fenster schon an und müssen mitwandern. Pipeline-Änderung – vorher
   `python3 -m unittest discover -s tests -v`, `build_feed()` ist dort abgedeckt.
-- [ ] **Leeren Scan sichtbar machen, statt stillschweigend die Vorwoche zu
+  **Erledigt am 2026-12-21** ([`UMGESETZT.md`](./UMGESETZT.md)): verglichen wird
+  mit dem jüngsten Scan, der **mindestens 6 Tage** vor dem letzten liegt. Beide
+  Vorschläge oben sind verworfen: `max(vorletzter Scan, −7 Tage)` ergäbe am
+  2026-07-20 gerade das 15-Minuten-Fenster, und mit nur einem Tag Abstand
+  verschwänden die Sonntagsmeldungen nach einem Zusatz-Scan unter der Woche.
+- [x] **Leeren Scan sichtbar machen, statt stillschweigend die Vorwoche zu
   zeigen.** Ein Leerzustand existiert (`web/index.html:1441-1446`), greift aber
   nur bei `total === 0` – im beobachteten Fall (`total: 4`, alle vier vom
   Vortermin) also gerade nicht. Nötig ist ein Hinweis über der Liste, der den
@@ -295,11 +300,14 @@ sondern ein Zufall, der wie ein Hängenbleiben aussieht.
   sind 7 Tage). Beide Sätze auf dieselbe Grenze beziehen wie der Punkt darüber.
   Braucht in der JSON den Zeitpunkt des jüngsten Scans; `generatedAt` ist der
   Export-Zeitpunkt, nicht der Scan.
+  **Erledigt am 2026-12-21:** Leerzustand und Hinweis über der Liste nennen den
+  jüngsten Scan mit Datum. Ein neues JSON-Feld war nicht nötig, `feed.until`
+  *ist* dieser Zeitpunkt. Die Pille zählt nur noch das bereinigte Fenster.
 
 Ein dritter Feed-Fehler kam mit dem Review vom 2026-12-20 dazu. Er hängt nicht
 am Zeitfenster, sondern daran, was „neu" bedeutet:
 
-- [ ] **F3 – Neu gezeichnete Restaurants erscheinen zugleich als „neu" und als
+- [x] **F3 – Neu gezeichnete Restaurants erscheinen zugleich als „neu" und als
   „nicht mehr da".** Zeichnet jemand ein Restaurant in OSM neu, etwa als Fläche
   statt als Punkt, bekommt es eine neue `place_id`. Der volle Scan schreibt dann
   `NEW` für die neue und `REMOVED` für die alte ID. Seit Juli sind **5 von 31**
@@ -319,6 +327,10 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   im selben Scan 4 m neben dem neuen `[pizza]werk` entfernt, hat aber einen
   anderen Namen und bleibt eine echte Meldung. Pipeline-Änderung: Tests mit
   genau diesen Fällen, vorher `python3 -m unittest discover -s tests -v`.
+  **Erledigt am 2026-12-21** wie vorgeschlagen (`_redrawn_ids()`), jede Zeile
+  gehört zu höchstens einem Paar. Über alle echten Scans nachgerechnet: genau
+  die fünf genannten Paare fallen weg, sonst nichts. Diese Woche steht die Pille
+  damit auf 1 (Wegahta). `CACHE_VERSION` v14 → v15.
 
 - [x] **Öffnungszeiten-Parser: zwei Fälle, in denen er „geschlossen" sagt,
   obwohl offen oder unbekannt.** Gefunden am 2026-12-21 beim Messen für „öffnet

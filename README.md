@@ -139,7 +139,7 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   Auswahlliste baut sich aus den vorhandenen Daten und bleibt versteckt, solange
   kein Restaurant getaggt ist – die Werte füllt der nächste wöchentliche Scan.
 - [x] Änderungs-Feed („Diese Woche neu …") – Knopf „🆕 Diese Woche" öffnet die
-  Änderungen der letzten sieben Tage, gruppiert nach Art; ein Klick springt zum
+  Änderungen seit dem Scan der Vorwoche, gruppiert nach Art; ein Klick springt zum
   Restaurant auf der Karte (siehe [`docs/UMGESETZT.md`](docs/UMGESETZT.md))
 - [x] **PWA (zum Homescreen hinzufügen)** – Manifest, Icons, Service Worker mit
   Offline-Betrieb und Update-Hinweis (siehe [`docs/UMGESETZT.md`](docs/UMGESETZT.md)

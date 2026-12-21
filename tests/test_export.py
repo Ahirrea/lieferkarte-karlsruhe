@@ -135,7 +135,7 @@ class FeedTest(ExportCase):
         self.assertEqual(feed["counts"], {"NEW": 1, "DELIVERY_CHANGED": 1})
         self.assertEqual(feed["total"], 2)
         self.assertEqual(feed["until"], TS2)
-        self.assertEqual(feed["windowDays"], export.FEED_WINDOW_DAYS)
+        self.assertEqual((feed["since"], feed["windowDays"]), (TS1, 1))
 
         neu = feed["items"][0]
         self.assertEqual((neu["type"], neu["placeId"]), ("NEW", "node/5"))
@@ -186,9 +186,110 @@ class FeedTest(ExportCase):
 
         feed = self._export()["feed"]
         self.assertEqual(feed["until"], spaeter)
-        self.assertEqual(feed["since"], "2026-02-22T00:00:00+00:00")
+        self.assertEqual(feed["since"], TS2)   # der Vergleichs-Scan
         # Nur node/6 (aus dem letzten Scan) ist noch im Fenster.
         self.assertEqual([it["placeId"] for it in feed["items"]], ["node/6"])
+
+    # -- Fenster: Vergleichs-Scan statt „minus 7 Tage" ----------------------
+
+    def _scan(self, ts, *extra, ohne=()):
+        """Voll-Scan mit dem Grundbestand plus ``extra``, minus ``ohne``."""
+        seed_db(self.db_path, [p for p in FIXTURE_PLACES
+                               if p["place_id"] not in ohne] + list(extra), ts=ts)
+
+    def test_vorwoche_kommt_nicht_wieder_egal_wann_der_scan_startet(self):
+        """Der Fall vom 2026-08-02: 2 min früher gestartet, Vorwoche doppelt."""
+        neu = make_place("node/5")
+        for start in ("2026-08-02T08:24:28.402985+00:00",    # 2 min früher
+                      "2026-08-02T08:28:00.000001+00:00",    # etwas später
+                      "2026-08-02T00:30:00.000001+00:00"):   # 8 h früher
+            with self.subTest(start=start):
+                os.remove(self.db_path)
+                self._scan(TS1)
+                self._scan("2026-07-26T08:26:27.839149+00:00", neu)
+                self._scan(start, neu)
+                feed = self._export()["feed"]
+                self.assertEqual((feed["total"], feed["items"]), (0, []))
+                self.assertEqual(feed["since"], "2026-07-26T08:26:27.839149+00:00")
+                self.assertEqual(feed["until"], start)
+                self.assertEqual(feed["windowDays"], 7)
+
+    def test_zusatz_scan_unter_der_woche_laesst_sonntag_stehen(self):
+        fuenf, sechs, sieben = (make_place(f"node/{i}") for i in (5, 6, 7))
+        self._scan("2026-08-02T06:00:00+00:00", fuenf)
+        self._scan("2026-08-09T06:00:00+00:00", fuenf, sechs)
+        self._scan("2026-08-12T06:00:00+00:00", fuenf, sechs)   # Mittwoch, leer
+        feed = self._export()["feed"]
+        self.assertEqual([it["placeId"] for it in feed["items"]], ["node/6"])
+        # Daran erkennt das Frontend, dass der jüngste Scan leer war.
+        self.assertNotEqual(feed["items"][0]["detectedAt"], feed["until"])
+
+        # Der nächste Sonntag vergleicht wieder mit Sonntag, nicht mit Mittwoch.
+        self._scan("2026-08-16T06:00:00+00:00", fuenf, sechs, sieben)
+        feed = self._export()["feed"]
+        self.assertEqual(feed["since"], "2026-08-09T06:00:00+00:00")
+        self.assertEqual([it["placeId"] for it in feed["items"]], ["node/7"])
+
+    def test_mehrere_scans_am_einrichtungstag(self):
+        """Drei Läufe an einem Tag: Vergleich ist der Erstimport, nicht −15 min."""
+        self._scan("2026-01-01T00:15:00+00:00", make_place("node/5"))
+        self._scan("2026-01-01T01:45:00+00:00", make_place("node/5"))
+        feed = self._export()["feed"]
+        self.assertEqual(feed["since"], TS1)
+        self.assertEqual([it["placeId"] for it in feed["items"]], ["node/5"])
+
+    # -- F3: neu gezeichnet ist nicht neu -----------------------------------
+
+    WERK = {"lat": 49.0100, "lng": 8.4000}
+    NEBENAN = {"lat": 49.01003, "lng": 8.40003}   # rund 4 m daneben
+
+    def test_neu_gezeichnetes_restaurant_ist_keine_meldung(self):
+        self._scan("2026-08-02T06:00:00+00:00",
+                   make_place("way/1", name="[pizza]werk", **self.WERK),
+                   make_place("way/2", name="[pasta]werk", **self.WERK))
+        self._scan("2026-08-09T06:00:00+00:00",
+                   make_place("way/3", name=" [Pizza]Werk ", **self.NEBENAN))
+        payload = self._export()
+        # [pasta]werk schloss 4 m daneben: anderer Name, echte Meldung.
+        self.assertEqual(payload["feed"]["counts"], {"REMOVED": 1})
+        self.assertEqual(payload["feed"]["total"], 1)
+        self.assertEqual([it["placeId"] for it in payload["feed"]["items"]], ["way/2"])
+        # Das Protokoll behält beide IDs.
+        roh = {(c["placeId"], c["type"]) for c in payload["recentChanges"]}
+        self.assertLessEqual({("way/3", "NEW"), ("way/1", "REMOVED")}, roh)
+
+    def test_umzug_ueber_50_m_bleibt_eine_meldung(self):
+        self._scan("2026-08-02T06:00:00+00:00",
+                   make_place("node/5", name="Lotus", lat=49.0100, lng=8.4))
+        self._scan("2026-08-09T06:00:00+00:00",
+                   make_place("node/6", name="Lotus", lat=49.0105, lng=8.4))   # 56 m
+        self.assertEqual(self._export()["feed"]["counts"], {"NEW": 1, "REMOVED": 1})
+
+    def test_paar_aus_verschiedenen_scans_bleibt_eine_meldung(self):
+        self._scan("2026-08-02T06:00:00+00:00",
+                   make_place("node/5", name="Lotus", **self.WERK))
+        self._scan("2026-08-09T06:00:00+00:00")
+        self._scan("2026-08-12T06:00:00+00:00",
+                   make_place("node/6", name="Lotus", **self.WERK))
+        self.assertEqual(self._export()["feed"]["counts"], {"NEW": 1, "REMOVED": 1})
+
+    def test_jede_zeile_gehoert_zu_hoechstens_einem_paar(self):
+        """Zwei neue neben einem entfernten: eines davon ist wirklich neu."""
+        self._scan("2026-08-02T06:00:00+00:00",
+                   make_place("node/5", name="Lotus", **self.WERK))
+        self._scan("2026-08-09T06:00:00+00:00",
+                   make_place("node/6", name="Lotus", lat=49.0103, lng=8.4),   # 33 m
+                   make_place("node/7", name="Lotus", **self.NEBENAN))
+        feed = self._export()["feed"]
+        self.assertEqual([(it["type"], it["placeId"]) for it in feed["items"]],
+                         [("NEW", "node/6")])
+
+    def test_ohne_koordinaten_kein_paar(self):
+        self._scan("2026-08-02T06:00:00+00:00",
+                   make_place("node/5", name="Lotus", lat=None, lng=None))
+        self._scan("2026-08-09T06:00:00+00:00",
+                   make_place("node/6", name="Lotus", lat=None, lng=None))
+        self.assertEqual(self._export()["feed"]["counts"], {"NEW": 1, "REMOVED": 1})
 
     def test_massenaenderung_wird_gekappt_zahl_bleibt_vollstaendig(self):
         viele = [make_place(f"node/1{i}") for i in range(export.FEED_MAX_PER_TYPE + 5)]

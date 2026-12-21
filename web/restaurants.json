@@ -1,6 +1,6 @@
 {
   "count": 888,
-  "generatedAt": "2026-12-20T11:43:53.700410+00:00",
+  "generatedAt": "2026-12-21T20:21:57.546882+00:00",
   "lastScanAt": "2026-12-20T11:43:06.292545+00:00",
   "lastScanMode": "full",
   "attribution": "Daten & Karte: © OpenStreetMap-Mitwirkende (ODbL)",
@@ -15357,40 +15357,15 @@
     }
   ],
   "feed": {
-    "since": "2026-12-13T11:43:06.292545+00:00",
+    "since": "2026-12-13T20:58:41.413690+00:00",
     "until": "2026-12-20T11:43:06.292545+00:00",
     "windowDays": 7,
-    "total": 9,
+    "total": 2,
     "counts": {
-      "REMOVED": 4,
-      "NEW": 4,
-      "TAKEAWAY_CHANGED": 1
+      "REMOVED": 1,
+      "NEW": 1
     },
     "items": [
-      {
-        "placeId": "way/1595283031",
-        "type": "NEW",
-        "name": "Böckels Beste",
-        "address": "76139",
-        "lat": 49.0185481,
-        "lng": 8.4614185,
-        "oldValue": null,
-        "newValue": "Böckels Beste",
-        "detectedAt": "2026-12-20T11:43:06.292545+00:00",
-        "active": true
-      },
-      {
-        "placeId": "node/14494954674",
-        "type": "NEW",
-        "name": "Fischerheim Eggenstein",
-        "address": "Kopfweg 4, 76344 Eggenstein-Leopoldshafen",
-        "lat": 49.0846011,
-        "lng": 8.3785121,
-        "oldValue": null,
-        "newValue": "Fischerheim Eggenstein",
-        "detectedAt": "2026-12-20T11:43:06.292545+00:00",
-        "active": true
-      },
       {
         "placeId": "node/3564355291",
         "type": "NEW",
@@ -15404,30 +15379,6 @@
         "active": true
       },
       {
-        "placeId": "node/6699176408",
-        "type": "NEW",
-        "name": "Lotus",
-        "address": "Kaiserpassage 2-4, 76133 Karlsruhe",
-        "lat": 49.010226,
-        "lng": 8.3973669,
-        "oldValue": null,
-        "newValue": "Lotus",
-        "detectedAt": "2026-12-13T20:58:41.413690+00:00",
-        "active": true
-      },
-      {
-        "placeId": "way/317691350",
-        "type": "REMOVED",
-        "name": "Fischerheim Eggenstein",
-        "address": "Kopfweg 4, 76344 Eggenstein-Leopoldshafen",
-        "lat": 49.0845992,
-        "lng": 8.3785005,
-        "oldValue": "Fischerheim Eggenstein",
-        "newValue": null,
-        "detectedAt": "2026-12-20T11:43:06.292545+00:00",
-        "active": false
-      },
-      {
         "placeId": "way/102783857",
         "type": "REMOVED",
         "name": "Waldschänke",
@@ -15438,42 +15389,6 @@
         "newValue": null,
         "detectedAt": "2026-12-20T11:43:06.292545+00:00",
         "active": false
-      },
-      {
-        "placeId": "node/10031669192",
-        "type": "REMOVED",
-        "name": "Böckels Beste",
-        "address": "76139",
-        "lat": 49.0185751,
-        "lng": 8.4614206,
-        "oldValue": "Böckels Beste",
-        "newValue": null,
-        "detectedAt": "2026-12-20T11:43:06.292545+00:00",
-        "active": false
-      },
-      {
-        "placeId": "node/9723789517",
-        "type": "REMOVED",
-        "name": "Kühners Wirtshaus",
-        "address": null,
-        "lat": 48.9786761,
-        "lng": 8.4040813,
-        "oldValue": "Kühners Wirtshaus",
-        "newValue": null,
-        "detectedAt": "2026-12-13T20:58:41.413690+00:00",
-        "active": false
-      },
-      {
-        "placeId": "node/5180982210",
-        "type": "TAKEAWAY_CHANGED",
-        "name": "Machu Picchu",
-        "address": "Hertzstraße 23, 76187 Karlsruhe",
-        "lat": 49.025955,
-        "lng": 8.3647902,
-        "oldValue": "unbekannt",
-        "newValue": "ja",
-        "detectedAt": "2026-12-13T20:58:41.413690+00:00",
-        "active": true
       }
     ]
   }

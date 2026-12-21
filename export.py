@@ -9,6 +9,7 @@ Nur Standardbibliothek – keine externen Pakete nötig.
 """
 
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -20,10 +21,20 @@ OUT_PATH = os.path.join(os.path.dirname(__file__), "web", "restaurants.json")
 # Rohes Änderungsprotokoll (jüngste Einträge), unabhängig vom Feed-Fenster.
 RECENT_CHANGES_LIMIT = 50
 
-# Änderungs-Feed („Diese Woche neu …"): Zeitfenster in Tagen, gerechnet ab dem
-# letzten Scan (nicht ab „jetzt" – sonst wäre der Feed leer, wenn der Export
-# einmal Tage nach dem Scan läuft).
-FEED_WINDOW_DAYS = 7
+# Änderungs-Feed („Diese Woche neu …"): Das Fenster beginnt am Vergleichs-Scan –
+# dem jüngsten Scan, der mindestens so viele Tage vor dem letzten Scan liegt.
+# Sechs statt sieben, weil der Sonntags-Workflow um Stunden versetzt startet
+# (kürzester Wochenabstand bisher: 6,6 Tage). Ein zusätzlicher Scan unter der
+# Woche zählt nicht als Vergleich, sonst verschwänden die Sonntagsmeldungen
+# schon nach wenigen Tagen aus dem Feed.
+FEED_MIN_SCAN_GAP_DAYS = 6
+
+# Rückfall-Fenster, wenn die DB keine ``scan_runs`` enthält.
+FEED_FALLBACK_DAYS = 7
+
+# Neu gezeichnet statt neu: ein NEW und ein REMOVED aus demselben Scan mit
+# gleichem Namen und weniger Abstand als dieser gelten als dasselbe Restaurant.
+FEED_REDRAWN_MAX_METERS = 50
 
 # Pro Änderungsart in den Feed exportierte Einträge. Die Gesamtzahl steht
 # trotzdem in ``counts`` – das Frontend zeigt „… und N weitere". Verhindert,
@@ -46,48 +57,119 @@ def _parse_ts(value):
         return None
 
 
+def _distance_m(a, b):
+    """Abstand zweier Zeilen mit ``lat``/``lng`` in Metern (``inf`` ohne Koordinaten).
+
+    Ebene Näherung – auf Stadtgröße genau genug.
+    """
+    if None in (a["lat"], a["lng"], b["lat"], b["lng"]):
+        return math.inf
+    dy = (a["lat"] - b["lat"]) * 111_320
+    dx = (a["lng"] - b["lng"]) * 111_320 * math.cos(math.radians(a["lat"]))
+    return math.hypot(dx, dy)
+
+
+def _redrawn_ids(rows):
+    """``changes.id`` aller NEW/REMOVED-Paare, die nur neu gezeichnet wurden.
+
+    Wird ein Restaurant in OSM z. B. als Fläche statt als Punkt erfasst, bekommt
+    es eine neue ``place_id``; der Voll-Scan protokolliert dann NEW *und*
+    REMOVED. Jede Zeile gehört zu höchstens einem Paar, das nächste zuerst.
+    """
+    def key(row, value):
+        name = (row[value] or row["name"] or "").strip().casefold()
+        return (row["detected_at"], name) if name else None
+
+    removed = {}
+    for r in rows:
+        if r["change_type"] == "REMOVED":
+            removed.setdefault(key(r, "old_value"), []).append(r)
+
+    candidates = []
+    for new in rows:
+        if new["change_type"] != "NEW":
+            continue
+        new_key = key(new, "new_value")
+        if new_key is None:
+            continue
+        for old in removed.get(new_key, []):
+            distance = _distance_m(new, old)
+            if distance < FEED_REDRAWN_MAX_METERS:
+                candidates.append((distance, new["id"], old["id"]))
+
+    paired = set()
+    for _, new_id, old_id in sorted(candidates):
+        if new_id not in paired and old_id not in paired:
+            paired.update((new_id, old_id))
+    return paired
+
+
+def _feed_window(conn):
+    """Fenster des Feeds als ``(since, until)``; ``(None, None)`` ohne Daten.
+
+    ``since`` ist der Vergleichs-Scan und gehört selbst **nicht** zum Fenster:
+    seine Änderungen standen schon im vorigen Feed. Gibt es noch keinen Scan,
+    der weit genug zurückliegt, ist es der Erstimport.
+    """
+    runs = [r["started_at"] for r in conn.execute(
+        "SELECT started_at FROM scan_runs ORDER BY started_at")]
+    if not runs:
+        until = conn.execute("SELECT MAX(detected_at) AS t FROM changes").fetchone()["t"]
+        until_dt = _parse_ts(until)
+        if until_dt is None:
+            return None, None
+        return (until_dt - timedelta(days=FEED_FALLBACK_DAYS)).isoformat(), until
+
+    until = runs[-1]
+    until_dt = _parse_ts(until)
+    if until_dt is None:
+        return None, None
+    limit = until_dt - timedelta(days=FEED_MIN_SCAN_GAP_DAYS)
+    since = runs[0]
+    for run in runs:
+        run_dt = _parse_ts(run)
+        if run_dt is not None and run_dt <= limit:
+            since = run
+    return since, until
+
+
 def build_feed(conn):
     """Kuratiertes Änderungsprotokoll für den „Diese Woche neu"-Feed.
 
     Anders als ``recentChanges`` (rohe letzte N Zeilen) ist das hier die
     anzeigefertige Sicht:
 
-    - nur Änderungen der letzten ``FEED_WINDOW_DAYS`` Tage, gerechnet ab dem
-      jüngsten Scan,
+    - nur Änderungen **seit dem Vergleichs-Scan** (``_feed_window``), im
+      Wochentakt also genau die des jüngsten Scans,
     - **ohne den Erstimport**: der allererste Scan protokolliert jedes
       gefundene Restaurant als ``NEW`` (in diesem Repo 883 Zeilen) – das ist
-      keine Neuigkeit, sondern der Anfangsbestand. Alles, was am Zeitstempel
-      des ersten ``scan_runs``-Eintrags protokolliert wurde, fällt daher raus,
+      keine Neuigkeit, sondern der Anfangsbestand. Das Fenster beginnt daher
+      frühestens **nach** dem ersten ``scan_runs``-Eintrag,
+    - **ohne neu gezeichnete Restaurants** (``_redrawn_ids``): weder in
+      ``items`` noch in ``counts``. ``changes`` selbst bleibt unverändert,
     - angereichert mit Name/Adresse/Koordinaten aus ``restaurants``, damit die
       Karte die Einträge anzeigen und anspringen kann.
     """
-    empty = {"since": None, "until": None, "windowDays": FEED_WINDOW_DAYS,
-             "total": 0, "counts": {}, "items": []}
-
-    anchor = conn.execute("SELECT MAX(started_at) AS t FROM scan_runs").fetchone()["t"]
-    if not anchor:
-        anchor = conn.execute("SELECT MAX(detected_at) AS t FROM changes").fetchone()["t"]
-    anchor_dt = _parse_ts(anchor)
-    if anchor_dt is None:
-        return empty
-    since = (anchor_dt - timedelta(days=FEED_WINDOW_DAYS)).isoformat()
-
-    # Zeitstempel des Erstimports (erster Scan). Fehlt die Zeile, gibt es
-    # nichts auszublenden – dann zählt allein das Zeitfenster.
-    first_scan = conn.execute("SELECT MIN(started_at) AS t FROM scan_runs").fetchone()["t"]
+    since, until = _feed_window(conn)
+    if since is None:
+        return {"since": None, "until": None, "windowDays": None,
+                "total": 0, "counts": {}, "items": []}
 
     rows = conn.execute(
-        "SELECT c.place_id, c.change_type, c.old_value, c.new_value, c.detected_at,"
-        " r.name, r.address, r.lat, r.lng, r.active"
+        "SELECT c.id, c.place_id, c.change_type, c.old_value, c.new_value,"
+        " c.detected_at, r.name, r.address, r.lat, r.lng, r.active"
         " FROM changes c LEFT JOIN restaurants r ON r.place_id = c.place_id"
-        " WHERE c.detected_at >= ? AND (? IS NULL OR c.detected_at > ?)"
+        " WHERE c.detected_at > ?"
         " ORDER BY c.detected_at DESC, c.id DESC",
-        (since, first_scan, first_scan),
+        (since,),
     ).fetchall()
+    redrawn = _redrawn_ids(rows)
 
     counts = {}
     items = []
     for r in rows:
+        if r["id"] in redrawn:
+            continue
         change_type = r["change_type"]
         counts[change_type] = counts.get(change_type, 0) + 1
         if counts[change_type] > FEED_MAX_PER_TYPE:
@@ -120,8 +202,10 @@ def build_feed(conn):
 
     return {
         "since": since,
-        "until": anchor,
-        "windowDays": FEED_WINDOW_DAYS,
+        "until": until,
+        # Tatsächliche Länge des Fensters, gerundet (im Wochentakt 7).
+        "windowDays": round((_parse_ts(until) - _parse_ts(since))
+                            / timedelta(days=1)),
         "total": sum(counts.values()),
         "counts": counts,
         "items": items,
@@ -198,8 +282,8 @@ def export():
             fh.write("\n")
 
         print(f"Geschrieben: {OUT_PATH} ({len(restaurants)} Restaurants, "
-              f"{len(changes)} Änderungen, {feed['total']} im Feed der letzten "
-              f"{FEED_WINDOW_DAYS} Tage).")
+              f"{len(changes)} Änderungen, {feed['total']} im Feed "
+              f"seit {feed['since'] or '–'}).")
         return 0
     finally:
         conn.close()

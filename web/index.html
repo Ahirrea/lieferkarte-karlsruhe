@@ -1847,8 +1847,9 @@
     }
 
     // ---- Änderungs-Feed („Diese Woche neu …") ----
-    // Quelle: `feed` aus restaurants.json (export.py) – die Änderungen der
-    // letzten Tage aus der `changes`-Tabelle, ohne den Erstimport.
+    // Quelle: `feed` aus restaurants.json (export.py) – die Änderungen seit dem
+    // Scan der Vorwoche (`since`) bis zum jüngsten Scan (`until`), ohne den
+    // Erstimport und ohne nur neu gezeichnete Restaurants.
     const FEED_GROUPS = [
       { type: "NEW",               label: "🆕 Neu dabei" },
       { type: "REMOVED",           label: "❌ Nicht mehr in OpenStreetMap" },
@@ -1885,22 +1886,30 @@
       if (counts.NEW) {
         $feedPill.hidden = false;
         $feedPill.textContent = counts.NEW;
-        $feedPill.title = `${counts.NEW} neue Restaurants`;
+        $feedPill.title = counts.NEW === 1
+          ? "1 neues Restaurant" : `${counts.NEW} neue Restaurants`;
       }
       // Unter 640 px zeigt der Knopf nur „🆕 3" – der Name muss trotzdem
       // vollständig ankommen.
       $feedToggle.setAttribute("aria-label", counts.NEW
-        ? `Diese Woche neu — ${counts.NEW} Einträge`
+        ? `Diese Woche neu — ${counts.NEW} ${counts.NEW === 1 ? "Eintrag" : "Einträge"}`
         : "Diese Woche neu");
       if (feed && feed.since && feed.until) {
         const since = fmtDate(feed.since), until = fmtDate(feed.until);
         $feedRange.textContent = since && until ? `${since} – ${until}` : "";
       }
 
+      // Hat der jüngste Scan nichts gefunden, sagt das Panel es ausdrücklich –
+      // auch über einer Liste, die dann nur ältere Meldungen dieser Woche zeigt
+      // (Zusatz-Scan unter der Woche). `items` ist je Art gekappt, aber neueste
+      // zuerst: ein Fund des jüngsten Scans ist immer dabei.
+      const scanTag = feed && feed.until ? fmtDate(feed.until) : "";
+      const leererScan = `Beim ${scanTag ? `Scan am ${scanTag}` : "letzten Scan"} ` +
+        `gab es keine Änderungen in OpenStreetMap.`;
+
       if (!total) {
-        $feedBody.innerHTML =
-          `<p class="feed-empty">Seit dem letzten Scan gab es keine Änderungen in ` +
-          `OpenStreetMap. Der nächste Scan läuft sonntags.</p>`;
+        $feedBody.innerHTML = `<p class="feed-empty">${esc(leererScan)} ` +
+          `Der nächste Scan läuft sonntags.</p>`;
         return;
       }
 
@@ -1911,6 +1920,10 @@
       );
 
       let html = "";
+      if (feed.until && !items.some(it => it.detectedAt === feed.until)) {
+        html += `<p class="feed-empty">${esc(leererScan)} ` +
+                `Die Liste zeigt ältere Meldungen dieser Woche.</p>`;
+      }
       for (const g of groups) {
         const list = items.filter(it => it.type === g.type);
         if (!list.length) continue;
