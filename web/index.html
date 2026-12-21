@@ -1005,11 +1005,13 @@
                  wann" und „hat jetzt offen, egal wie" möglich bleiben. -->
             <div class="filter-row">
               <button type="button" class="chip" id="fDelivery" aria-pressed="true">🚴 Lieferung</button>
-              <span class="filter-hint">Nur Restaurants, die in OpenStreetMap ausdrücklich als liefernd eingetragen sind. „Unbekannt" ist kein Nein – nur 7 % sind überhaupt getaggt.</span>
+              <!-- F6: Die Zahlen setzt filterHinweise() nach dem Laden aus den Daten.
+                   Bis dahin (oder ohne Daten) steht hier der Satz ohne Zahl. -->
+              <span class="filter-hint" id="hintDelivery">Nur Restaurants, die in OpenStreetMap ausdrücklich als liefernd eingetragen sind. „Unbekannt" ist kein Nein.</span>
             </div>
             <div class="filter-row">
               <button type="button" class="chip" id="fTakeaway" aria-pressed="false">🥡 Abholung</button>
-              <span class="filter-hint">Nur ausdrücklich als Abholung eingetragene Restaurants (26 % getaggt).</span>
+              <span class="filter-hint" id="hintTakeaway">Nur Restaurants, die in OpenStreetMap ausdrücklich Abholung anbieten. „Unbekannt" ist kein Nein.</span>
             </div>
             <div class="filter-row">
               <button type="button" class="chip" id="fOpen" aria-pressed="true">🕒 Jetzt geöffnet</button>
@@ -1784,7 +1786,7 @@
                 `${esc(cuisines.map(cuisineLabel).join(", "))}</div>`;
       }
       // Lieferung und Abholung sind drei Zustände, nicht zwei: ja / nein /
-      // unbekannt. 87 % der Restaurants sind in OSM nicht getaggt – das als
+      // unbekannt. Die meisten Restaurants (Dez. 2026: 88 %) sind in OSM nicht getaggt – das als
       // „nein" darzustellen wäre schlicht falsch (A-1).
       if (r.delivery === true) {
         html += `<span class="badge badge-yes">✔ Lieferservice</span>`;
@@ -2641,10 +2643,41 @@
       // 4. Ohne Zeitpunkt: wenigstens die Datenlage benennen (ADR-007).
       if (!erste && liefer) {
         const unbek = restaurants.filter(r => r.delivery == null).length;
-        saetze.push(`Bei ${Math.round(100 * unbek / restaurants.length)} % der Läden ist in ` +
+        saetze.push(`Bei ${prozent(unbek, restaurants.length)} der Läden ist in ` +
                     "OpenStreetMap gar nicht hinterlegt, ob sie liefern.");
       }
       return saetze.join(" ");
+    }
+
+    // Anteil als „8 %" (mit geschütztem Leerzeichen) – nie „0 %" für einen echten Rest, nie „100 %" für
+    // „fast alle", nie „NaN %" (F6).
+    function prozent(teil, gesamt) {
+      if (!gesamt) return "";
+      const p = Math.round(100 * teil / gesamt);
+      if (p === 0 && teil > 0) return "unter 1\u00a0%";
+      if (p === 100 && teil < gesamt) return "über 99\u00a0%";
+      return `${p}\u00a0%`;  // geschütztes Leerzeichen: „72 / %" nie getrennt
+    }
+
+    // Filter-Hinweise mit Zahlen aus den geladenen Daten (F6). Genannt wird,
+    // was der Chip durchlässt – nur „ja" – und wie viele gar nichts
+    // eingetragen haben. Nie fest im Text: das veraltet beim nächsten Scan.
+    function filterHinweise() {
+      const n = restaurants.length;
+      if (!n) return;  // ohne Daten bleibt der Satz ohne Zahl stehen
+      const zaehle = key => ({
+        ja: restaurants.filter(r => r[key] === true).length,
+        offen: restaurants.filter(r => r[key] == null).length,
+      });
+      const d = zaehle("delivery"), t = zaehle("takeaway");
+      document.getElementById("hintDelivery").textContent =
+        "Nur Restaurants, die in OpenStreetMap ausdrücklich als liefernd eingetragen " +
+        `sind: ${d.ja} von ${n} (${prozent(d.ja, n)}). „Unbekannt" ist kein Nein – ` +
+        `bei ${d.offen} (${prozent(d.offen, n)}) steht dort gar nicht, ob sie liefern.`;
+      document.getElementById("hintTakeaway").textContent =
+        "Nur Restaurants, die in OpenStreetMap ausdrücklich Abholung anbieten: " +
+        `${t.ja} von ${n} (${prozent(t.ja, n)}). Bei ${t.offen} ` +
+        `(${prozent(t.offen, n)}) steht dort gar nichts dazu.`;
     }
 
     // Ausweg aus dem Leerzustand – je nach Grund ein anderer (F4, A-11).
@@ -2826,6 +2859,7 @@
         feedItems = (data.feed && data.feed.items) || [];
         $loading.remove();
         buildCuisineOptions();
+        filterHinweise();
         // Erst jetzt existiert die Option – vorher würde die Zuweisung verpuffen.
         if (wantedCuisine) $cuisine.value = wantedCuisine;
         urlStateReady = true;

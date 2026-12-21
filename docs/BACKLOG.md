@@ -209,7 +209,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   bei 885 Markern — bei 4× CPU-Drosselung 386 ms und 9 von 12 Frames über
   100 ms.*
 
-- [ ] **F6 – Anteile und Zahlen im UI aus den Daten rechnen, nicht hart schreiben.**
+- [x] **F6 – Anteile und Zahlen im UI aus den Daten rechnen, nicht hart schreiben.**
   Die beiden Filter-Hinweise nennen „nur 7 % sind überhaupt getaggt" und
   „(26 % getaggt)", der Leerzustand „bei 87 % der Läden". ~~Am 2026-07-26
   nachgerechnet sind **alle drei noch korrekt** (64/885 = 7,2 % · 238/885 =
@@ -230,6 +230,29 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   *Teilweise erledigt am 2026-12-20 mit F4: der Leerzustand rechnet „bei
   88 % der Läden" jetzt aus den Daten (777/888 = 87,5 %, gerundet). Offen
   sind die beiden Filter-Hinweise.*
+  **Erledigt am 2026-12-21.** Nachgemessen gegen `web/restaurants.json`
+  (`generatedAt` 2026-12-20, 888 Restaurants) — unverändert zum Befund vom
+  Vortag: Lieferung „ja" 67 (7,5 %), getaggt 111 (12,5 %), nicht eingetragen
+  777 (87,5 %); Abholung „ja" 243 (27,4 %), getaggt 251 (28,3 %), nicht
+  eingetragen 637 (71,7 %). Die Hinweise nennen jetzt die Zahl, **die der Chip
+  durchlässt** („ja"), und die nicht eingetragenen — „getaggt" kommt nicht mehr
+  vor, weil es „ja" und „nein" vermischt und für den Filter nichts aussagt:
+  > Nur Restaurants, die in OpenStreetMap ausdrücklich als liefernd eingetragen
+  > sind: 67 von 888 (8 %). „Unbekannt" ist kein Nein – bei 777 (88 %) steht
+  > dort gar nicht, ob sie liefern.
+
+  > Nur Restaurants, die in OpenStreetMap ausdrücklich Abholung anbieten: 243
+  > von 888 (27 %). Bei 637 (72 %) steht dort gar nichts dazu.
+
+  `filterHinweise()` setzt die Texte nach dem Laden, `prozent()` rundet für
+  Hinweise und Leerzustand gemeinsam (nie „0 %" für einen echten Rest → „unter
+  1 %", nie „100 %" für „fast alle" → „über 99 %", geschütztes Leerzeichen vor
+  „%"). Ohne Daten (leere Liste, Ladefehler) bleibt der Satz ohne Zahl stehen,
+  kein „NaN %". Geprüft mit echtem Leaflet: Trefferzahl nur Lieferung = 67, nur
+  Abholung = 243 (= die genannten Zahlen, Filter unverändert); synthetische
+  Fixture 1/300 → „unter 1 %", 299/300 → „über 99 %"; Screenshots bei 360 px
+  (Filter-Sheet) und 1280 px (Leiste; dort sind die Hinweise wie bisher
+  ausgeblendet). `CACHE_VERSION` v13 → v14.
 
 Die beiden folgenden Punkte gehören zusammen: sie stammen aus derselben
 Rückfrage vom 2026-08-03 („Die drei neuen Restaurants wurden schon beim
