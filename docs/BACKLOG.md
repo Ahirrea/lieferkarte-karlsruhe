@@ -370,7 +370,7 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
 - [ ] **„Jetzt geschlossen – öffnet wieder um 16:30".** Die Intervalle sind in
   `parseIntervals()` bereits geparst; die Zusatzinfo entscheidet, ob jemand bleibt.
   Nicht selbst aus den Intervallen rechnen: [A-11](./anforderungen/A-11-leere-karte-mit-ausweg.md)
-  baut dafür `openStateAt()` und `naechsteOeffnungen()`
+  hat dafür `openStateAt()` und `naechsteOeffnungen()` gebaut
   ([ADR-015](./entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md)).
   Dieser Punkt nutzt sie dann für ein einzelnes Restaurant mit, ohne zweiten Parser.
 

@@ -442,8 +442,10 @@
       padding: 0.6rem 0.8rem;
       box-shadow: var(--schatten-weich);
     }
+    #empty button[hidden], #liste .liste-leer button[hidden] { display: none; }
     #empty button {
       pointer-events: auto;
+      min-height: 44px;
       padding: 0.5rem 0.9rem;
       border: 1px solid var(--aktion);
       background: var(--aktion);
@@ -554,6 +556,7 @@
     #liste .liste-leer button {
       padding: 0.5rem 0.9rem;
       min-height: 44px;
+      margin: 0.2rem;
       border: 1px solid var(--aktion);
       background: var(--aktion);
       color: var(--auf-farbe);
@@ -561,6 +564,14 @@
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
+    }
+    /* A-11: steht neben „N geöffnete zeigen" der Knopf „Alle", ist er der
+       zweite Weg – Umriss statt Füllung, damit Farbe nicht allein den Rang
+       trägt (ADR-009). */
+    #empty button.sekundaer,
+    #liste .liste-leer button.sekundaer {
+      background: var(--panel);
+      color: var(--aktion);
     }
 
     /* ---- Über 640 px: Karte und Liste nebeneinander ----
@@ -1039,6 +1050,8 @@
       <div class="loading" id="loading">Lade Restaurants …</div>
       <div id="empty" hidden>
         <p id="emptyText"></p>
+        <!-- A-11: zuerst der Ausweg aus den Daten, dann „Alle". -->
+        <button type="button" id="emptyOffen" hidden></button>
         <button type="button" id="emptyReset">Alle Restaurants zeigen</button>
       </div>
     </div>
@@ -1060,6 +1073,7 @@
         <ul class="liste-ul" id="listeUl" aria-labelledby="listeTitle"></ul>
         <div class="liste-leer" id="listeLeer" hidden>
           <p id="listeLeerText"></p>
+          <button type="button" id="listeLeerOffen" hidden></button>
           <button type="button" id="listeLeerKnopf"></button>
         </div>
       </div>
@@ -1129,6 +1143,7 @@
     const $empty = document.getElementById("empty");
     const $emptyText = document.getElementById("emptyText");
     const $emptyReset = document.getElementById("emptyReset");
+    const $emptyOffen = document.getElementById("emptyOffen");
     const $feed = document.getElementById("feed");
     const $feedToggle = document.getElementById("feedToggle");
     const $feedPill = document.getElementById("feedPill");
@@ -1154,6 +1169,7 @@
     const $listeLeer = document.getElementById("listeLeer");
     const $listeLeerText = document.getElementById("listeLeerText");
     const $listeLeerKnopf = document.getElementById("listeLeerKnopf");
+    const $listeLeerOffen = document.getElementById("listeLeerOffen");
 
     // Zwei Layout-Pfade: unter 640 px liegt die Bedienung als Overlay über der
     // Karte, darüber bleibt der bisherige Aufbau (ADR-008). Jede UI-Änderung
@@ -1381,8 +1397,9 @@
       timeZone: "Europe/Berlin", weekday: "short",
       hour: "2-digit", minute: "2-digit", hour12: false,
     });
-    function berlinNow() {
-      const parts = BERLIN_FMT.formatToParts(new Date());
+    // `date` ist für Vorhersagen da (A-11, ADR-015); ohne Argument „jetzt".
+    function berlinNow(date = new Date()) {
+      const parts = BERLIN_FMT.formatToParts(date);
       const p = {};
       for (const part of parts) p[part.type] = part.value;
       const WD = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
@@ -1454,12 +1471,22 @@
       return sawSegment ? out : null;
     }
 
-    // -> true (offen) | false (geschlossen) | null (unbekannt/nicht auswertbar).
-    function openStateNow(raw) {
+    // ---- Öffnungszeiten: ein Parser, jeder Zeitpunkt (ADR-004, ADR-015) ----
+    // Bis A-11 steckten Parser und Uhr in openStateNow(). Jetzt liest
+    // parseOpeningHours() den Text **ohne Uhr**, und openStateAt() wertet ihn
+    // zu einem übergebenen Zeitpunkt in Berliner Wandzeit aus ({ day: 1..7,
+    // minutes }). Die Regeln sind Zeichen für Zeichen die alten: wer hier
+    // erweitert, erweitert „jetzt geöffnet", „ab wann wieder" (A-11) und
+    // alles Spätere (A-15, „öffnet wieder um …") zugleich. Ein zweiter Parser,
+    // in JS oder Python, ist ein Regelbruch.
+    //
+    // -> null (nicht auswertbar) | { immer: true } (24/7) | { nie: true }
+    //    | { byDay: { 1..7: [{s,e}] } }
+    function parseOpeningHours(raw) {
       const s = String(raw).replace(/^["'\s]+|["'\s]+$/g, "");
       if (!s) return null;
-      if (s === "24/7") return true;
-      if (/^(off|closed)$/i.test(s)) return false;
+      if (s === "24/7") return { immer: true };
+      if (/^(off|closed)$/i.test(s)) return { nie: true };
 
       const byDay = {}; // 1..7 -> [{s,e}] ; spätere Regel überschreibt frühere je Tag
       const hasDay = new RegExp("\\b(?:" + DAY_TOKEN + ")\\b").test(s);
@@ -1492,8 +1519,16 @@
         if (/\d/.test(rest) || /off|closed/i.test(rest) ||
             new RegExp("\\b(?:" + DAY_TOKEN + ")\\b").test(rest)) return null;
       }
+      return { byDay };
+    }
 
-      const { day, minutes } = berlinNow();
+    // -> true (offen) | false (geschlossen) | null (unbekannt/nicht auswertbar).
+    function openStateAt(parsed, at) {
+      if (!parsed) return null;
+      if (parsed.immer) return true;
+      if (parsed.nie) return false;
+      const { byDay } = parsed;
+      const { day, minutes } = at;
       if (!day) return null;
       const prev = (day + 5) % 7 + 1; // Vortag (1..7)
 
@@ -1505,6 +1540,81 @@
       // Über-Mitternacht-Ausläufer vom Vortag (z. B. Fr 20:00-04:00 -> Sa 02:00 offen).
       const spillover = (byDay[prev] || []).some(({ s, e }) => e < s && minutes < e);
       return spillover ? true : false;
+    }
+
+    // Parse-Cache je Rohtext. Erlaubt nach ADR-015, weil gemessen: ohne ihn
+    // kostete der Leerzustand aus A-11 bei 4× CPU-Drosselung 9,5 ms, fast alles
+    // für das erneute Parsen von ~750 Öffnungszeiten. Die Texte ändern sich
+    // nur mit einem neuen restaurants.json, also nie während der Sitzung.
+    // Ausdrücklich **kein** Zeit-Cache: der Zustand wird bei jedem Aufruf für
+    // den übergebenen Zeitpunkt neu ausgewertet.
+    const PARSE_CACHE = new Map();
+    function parseOpeningHoursCached(raw) {
+      let p = PARSE_CACHE.get(raw);
+      if (p === undefined) { p = parseOpeningHours(raw); PARSE_CACHE.set(raw, p); }
+      return p;
+    }
+
+    // Der alte Name bleibt, damit kein Aufrufer sich ändert.
+    function openStateNow(raw, at = berlinNow()) {
+      return openStateAt(parseOpeningHoursCached(raw), at);
+    }
+
+    // Wandzeit um `delta` Minuten verschieben, über Tagesgrenzen hinweg.
+    // Bewusst ohne Datum: Öffnungszeiten sind Wandzeit, und die Anzeige
+    // („ab 11:00 Uhr") ist es auch – die Zeitumstellung muss so nicht
+    // nachgerechnet werden (ADR-015).
+    function zeitPlus(at, delta) {
+      const total = at.minutes + delta;
+      const tage = Math.floor(total / 1440);
+      return { day: ((at.day - 1 + tage) % 7 + 7) % 7 + 1, minutes: total - tage * 1440, tage };
+    }
+
+    // „Ab wann wieder" (A-11): für jede Schwelle k der früheste Zeitpunkt
+    // innerhalb von 7 Tagen, ab dem mindestens k der Kandidaten geöffnet haben.
+    // Die Zahl kann nur an einem Intervallbeginn steigen – geprüft wird deshalb
+    // nur dort, und zwar mit openStateAt(), also mit denselben Regeln wie
+    // „jetzt geöffnet" (Über-Mitternacht, Vortags-Ausläufer).
+    // -> je Schwelle { delta (Minuten ab at), at, n } oder null.
+    function naechsteOeffnungen(kandidaten, at, schwellen) {
+      const parsed = [];
+      for (const r of kandidaten) {
+        const p = r.openingHours ? parseOpeningHoursCached(r.openingHours) : null;
+        if (p && !p.nie) parsed.push(p);
+      }
+      const ergebnis = schwellen.map(() => null);
+      if (!parsed.length || !at.day) return ergebnis;
+      const HORIZONT = 7 * 1440;
+      const zeiten = new Set();
+      for (const p of parsed) {
+        if (!p.byDay) continue;
+        for (let t = 0; t <= 7; t++) {
+          const tag = zeitPlus(at, t * 1440).day;
+          for (const { s } of p.byDay[tag] || []) {
+            const delta = t * 1440 + s - at.minutes;
+            if (delta > 0 && delta <= HORIZONT) zeiten.add(delta);
+          }
+        }
+      }
+      const sortiert = [...zeiten].sort((a, b) => a - b);
+      for (const delta of sortiert) {
+        const z = zeitPlus(at, delta);
+        let n = 0;
+        for (const p of parsed) if (openStateAt(p, z) === true) n++;
+        schwellen.forEach((k, i) => {
+          if (!ergebnis[i] && n >= k) ergebnis[i] = { delta, at: z, n };
+        });
+        if (ergebnis.every(Boolean)) break;
+      }
+      return ergebnis;
+    }
+
+    // „ab 7:00 Uhr", „morgen ab 7:00 Uhr", „am Montag ab 11:00 Uhr".
+    const WOCHENTAG = ["", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    function abZeit(z) {
+      const h = Math.floor(z.minutes / 60), m = String(z.minutes % 60).padStart(2, "0");
+      const tag = z.tage === 0 ? "" : z.tage === 1 ? "morgen " : `am ${WOCHENTAG[z.day]} `;
+      return `${tag}ab ${h}:${m} Uhr`;
     }
 
     // Baut einen fertigen Meldetext für eine OSM-Notiz.
@@ -1974,30 +2084,53 @@
       return hay.includes(q);
     }
 
+    // Der Filterzustand einer Auswertung: einmal je render() gebaut, auch die
+    // Uhrzeit – alle Restaurants werden zum selben Zeitpunkt gefragt.
+    function filterLage() {
+      return {
+        f: currentFilters(),
+        cuisine: $cuisine.value,
+        q: $search.value.trim().toLowerCase(),
+        at: berlinNow(),
+      };
+    }
+
+    // Die **eine** Filterauswertung. render() fragt sie mit allen Filtern,
+    // der Leerzustand (A-11) mit einzelnen ausgelassenen – so gibt es keine
+    // zweite Filterlogik, die auseinanderlaufen könnte (die Falle aus ADR-004
+    // und ADR-013). `ohne.faehigkeit` lässt Lieferung und Abholung aus,
+    // `ohne.offen` „Jetzt geöffnet".
+    function passt(r, lage, ohne = {}) {
+      const { f, cuisine, q } = lage;
+      if (r.lat == null || r.lng == null) return false;
+      // Lieferung/Abholung: nur sicher getaggte Treffer. „unbekannt" (null)
+      // ist kein Ja – es fällt bei aktivem Filter heraus, wird im Popup aber
+      // ausdrücklich als unbekannt und nie als Nein ausgewiesen.
+      if (!ohne.faehigkeit) {
+        if (f.delivery && r.delivery !== true) return false;
+        if (f.takeaway && r.takeaway !== true) return false;
+      }
+      // Küchenstil: ungetaggte Restaurants fallen bei aktivem Filter heraus –
+      // die Abdeckung ist lückenhaft, „unbekannt" ist kein Treffer.
+      if (cuisine && !cuisinesOf(r).includes(cuisine)) return false;
+      if (q && !matchesSearch(r, q)) return false;
+      // Filter „nur jetzt geöffnet": nur sicher offene zeigen (unbekannt fällt raus).
+      // Die Zeitauswertung steht bewusst **hier**, nach den billigen Filtern:
+      // openStateNow() ist der teuerste Schritt und wird so nur noch für die
+      // Restaurants gerechnet, die alles andere überstanden haben – und dank
+      // der Kurzschluss-Auswertung nur, wenn der Filter aktiv ist.
+      if (!ohne.offen && f.open &&
+          !(r.openingHours && openStateNow(r.openingHours, lage.at) === true)) return false;
+      return true;
+    }
+
     function render() {
-      const q = $search.value.trim().toLowerCase();
-      const f = currentFilters();
-      const cuisine = $cuisine.value;
+      const lage = filterLage();
       layer.clearLayers();
       const treffer = [];
 
       for (const r of restaurants) {
-        if (r.lat == null || r.lng == null) continue;
-        // Lieferung/Abholung: nur sicher getaggte Treffer. „unbekannt" (null)
-        // ist kein Ja – es fällt bei aktivem Filter heraus, wird im Popup aber
-        // ausdrücklich als unbekannt und nie als Nein ausgewiesen.
-        if (f.delivery && r.delivery !== true) continue;
-        if (f.takeaway && r.takeaway !== true) continue;
-        // Küchenstil: ungetaggte Restaurants fallen bei aktivem Filter heraus –
-        // die Abdeckung ist lückenhaft, „unbekannt" ist kein Treffer.
-        if (cuisine && !cuisinesOf(r).includes(cuisine)) continue;
-        if (q && !matchesSearch(r, q)) continue;
-        // Filter „nur jetzt geöffnet": nur sicher offene zeigen (unbekannt fällt raus).
-        // Die Zeitauswertung steht bewusst **hier**, nach den billigen Filtern:
-        // openStateNow() ist der teuerste Schritt der Schleife und wird so nur
-        // noch für die Restaurants gerechnet, die alles andere überstanden haben
-        // – und dank der Kurzschluss-Auswertung nur, wenn der Filter aktiv ist.
-        if (f.open && !(r.openingHours && openStateNow(r.openingHours) === true)) continue;
+        if (!passt(r, lage)) continue;
         // Ein Pin sieht wie der andere aus, und das ist seit ADR-011 gewollt:
         // die Zustände (Lieferung, Abholung, jetzt offen) trägt das Popup, die
         // Vorauswahl trifft der Filter. Wer die Pins wieder einfärben will,
@@ -2024,7 +2157,7 @@
       listeSortierSperre = false;
       updateCount(shown, restaurants.length);
       $reset.hidden = !anyFilterActive();
-      updateEmptyState(shown);
+      updateEmptyState(shown, lage);
       renderListe();
       writeUrlState();
     }
@@ -2113,6 +2246,9 @@
         $listeHinweis.hidden = true;
         $listeLeerText.textContent = $emptyText.textContent;
         $listeLeerKnopf.textContent = $emptyReset.textContent;
+        $listeLeerKnopf.classList.toggle("sekundaer", $emptyReset.classList.contains("sekundaer"));
+        $listeLeerOffen.textContent = $emptyOffen.textContent;
+        $listeLeerOffen.hidden = $emptyOffen.hidden;
         $listeLeer.hidden = false;
         return;
       }
@@ -2157,7 +2293,8 @@
     for (const typ of ["pointerdown", "wheel", "keydown"]) {
       $map.addEventListener(typ, () => { listeSortierSperre = false; }, { passive: true });
     }
-    $listeLeerKnopf.addEventListener("click", emptyAction);
+    $listeLeerKnopf.addEventListener("click", () => emptyAction($emptyReset.dataset.mode));
+    $listeLeerOffen.addEventListener("click", () => emptyAction("offen"));
 
     // Die Trefferzahl steht an zwei Orten und darf nie auseinanderlaufen:
     // #count bleibt der vorgelesene Volltext (role=status, aria-live) und ist
@@ -2202,16 +2339,27 @@
     // den Suchtext stehen; „Alle Restaurants zeigen" (clearFilters) hätte ihn
     // mitgelöscht und alle 888 gezeigt statt des gesuchten.
     // `dataset.mode` sagt dem Knopf, welcher Ausweg gerade gilt.
-    function updateEmptyState(shown) {
+    //
+    // Mit „Jetzt geöffnet" und ohne Suchtext gilt seit A-11 ein eigener Zweig
+    // (ausweg()): er nennt, ab wann wieder etwas liefert, und bietet die jetzt
+    // Geöffneten an. Das ist ein **Angebot** – die Chips ändern sich erst mit
+    // dem Klick, nie von selbst (ADR-007: kein automatischer Rückfall).
+    function updateEmptyState(shown, lage = filterLage()) {
+      $emptyOffen.hidden = true;
+      $emptyReset.classList.remove("sekundaer");
       if (shown > 0 || !restaurants.length) {
         $empty.hidden = true;
         return;
       }
-      const f = currentFilters();
+      const f = lage.f;
       const qRaw = $search.value.trim();
       const filterNames = activeFilterNames();
       let text, button, mode;
-      if (qRaw) {
+      if (!qRaw && f.open) {
+        text = ausweg(lage);
+        button = "Alle Restaurants zeigen";
+        mode = "alles";
+      } else if (qRaw) {
         const q = qRaw.toLowerCase();
         const ohneFilter = restaurants.filter(r => matchesSearch(r, q)).length;
         if (filterNames && ohneFilter > 0) {
@@ -2226,15 +2374,11 @@
           mode = "suche";
         }
       } else {
-        // Anteil aus den geladenen Daten, nicht als Zahl im Text (F6): er
-        // ändert sich mit jedem Scan.
-        const unbekannt = restaurants.filter(r => r.delivery == null).length;
-        const anteil = Math.round(100 * unbekannt / restaurants.length);
-        text = (f.delivery && f.open)
-          ? "Gerade liefert kein erfasstes Restaurant. Das heißt nicht, dass "
-            + `nichts geöffnet hat – bei ${anteil} % der Läden ist in OpenStreetMap `
-            + "gar nicht hinterlegt, ob sie liefern."
-          : "Keine Treffer für die gewählten Filter.";
+        // Ohne „Jetzt geöffnet" gibt es keinen Zeitpunkt, auf den man warten
+        // könnte. Der frühere Satz „Das heißt nicht, dass nichts geöffnet hat"
+        // ist in ausweg() aufgegangen – er stimmte nachts in 8 von 46 leeren
+        // Halbstunden nicht (A-11).
+        text = "Keine Treffer für die gewählten Filter.";
         button = "Alle Restaurants zeigen";
         mode = "alles";
       }
@@ -2244,10 +2388,90 @@
       $empty.hidden = false;
     }
 
-    // Ausweg aus dem Leerzustand – je nach Grund ein anderer (F4).
-    function emptyAction() {
-      const mode = $emptyReset.dataset.mode;
-      if (mode === "filter") {
+    // Der Leerzustand bei „Jetzt geöffnet" (A-11). Setzt den Text zusammen und
+    // schaltet den Knopf „N geöffnete zeigen" frei, wenn er etwas ändert.
+    // Alle Zahlen kommen aus den Daten, keine steht als Text fest (F6).
+    const AUSWEG_SCHWELLE = 10;
+    function ausweg(lage) {
+      const { f, cuisine } = lage;
+      const liefer = f.delivery;
+      const faehigkeit = f.delivery || f.takeaway;
+      const mit = cuisine ? ` mit „${cuisineLabel(cuisine)}“` : "";
+      const anzahl = n => n === 1 ? "1 Restaurant" : `${n} Restaurants`;
+      const verb = n => liefer ? (n === 1 ? "liefert" : "liefern") : (n === 1 ? "hat" : "haben");
+      const geoeffnet = liefer ? "" : " geöffnet";
+      const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
+      const saetze = [];
+
+      // 1. Die Lage.
+      saetze.push(liefer
+        ? `Gerade liefert kein erfasstes Restaurant${mit}.`
+        : `Gerade hat keines der gefilterten Restaurants geöffnet.`);
+
+      // 2. Ab wann wieder – über alle, die die übrigen Filter bestehen.
+      const kandidaten = restaurants.filter(r => passt(r, lage, { offen: true }));
+      const [erste, viele] = naechsteOeffnungen(kandidaten, lage.at, [1, AUSWEG_SCHWELLE]);
+      if (erste && viele && viele.delta !== erste.delta) {
+        saetze.push(`${gross(abZeit(erste.at))} ${verb(erste.n)} wieder ${anzahl(erste.n)}${geoeffnet}, ` +
+                    `${abZeit(viele.at)} sind es ${viele.n}.`);
+      } else if (erste) {
+        const z = viele || erste;
+        saetze.push(`${gross(abZeit(z.at))} ${verb(z.n)} wieder ${anzahl(z.n)}${geoeffnet}.`);
+      }
+
+      // 3. Wer jetzt geöffnet hat – ohne Lieferung/Abholung, sonst wie gefiltert.
+      if (faehigkeit) {
+        const offen = restaurants.filter(r => passt(r, lage, { faehigkeit: true }));
+        const g = offen.length;
+        const feld = liefer ? "delivery" : "takeaway";
+        const unbekannt = offen.filter(r => r[feld] == null).length;
+        const nein = offen.filter(r => r[feld] === false).length;
+        const was = liefer ? "sie liefern" : "sie Abholung anbieten";
+        if (g > 0) {
+          if (unbekannt === g) {
+            saetze.push(g === 1
+              ? `Geöffnet hat jetzt 1 – ob es ${liefer ? "liefert" : "Abholung anbietet"}, ist in OpenStreetMap nicht hinterlegt.`
+              : `Geöffnet haben jetzt ${g} – ob ${was}, ist in OpenStreetMap nicht hinterlegt.`);
+          } else {
+            let s = `Geöffnet ${g === 1 ? "hat" : "haben"} jetzt ${g}.`;
+            if (unbekannt) s += ` Bei ${unbekannt} davon ist nicht hinterlegt, ob ${was}`;
+            if (nein) {
+              const neinText = liefer ? (nein === 1 ? "liefert nicht" : "liefern nicht")
+                                      : (nein === 1 ? "bietet keine Abholung an" : "bieten keine Abholung an");
+              s += unbekannt ? `, ${nein} ${neinText}.` : ` ${nein} davon ${neinText}.`;
+            } else if (unbekannt) {
+              s += ".";
+            }
+            saetze.push(s);
+          }
+          $emptyOffen.textContent = g === 1 ? "1 geöffnetes zeigen" : `${g} geöffnete zeigen`;
+          $emptyOffen.hidden = false;
+          $emptyReset.classList.add("sekundaer");
+        } else {
+          saetze.push(cuisine
+            ? `Laut den hinterlegten Öffnungszeiten hat gerade keines${mit} geöffnet.`
+            : "Laut den hinterlegten Öffnungszeiten hat gerade kein Restaurant geöffnet.");
+        }
+      }
+
+      // 4. Ohne Zeitpunkt: wenigstens die Datenlage benennen (ADR-007).
+      if (!erste && liefer) {
+        const unbek = restaurants.filter(r => r.delivery == null).length;
+        saetze.push(`Bei ${Math.round(100 * unbek / restaurants.length)} % der Läden ist in ` +
+                    "OpenStreetMap gar nicht hinterlegt, ob sie liefern.");
+      }
+      return saetze.join(" ");
+    }
+
+    // Ausweg aus dem Leerzustand – je nach Grund ein anderer (F4, A-11).
+    // Der Modus kommt vom Knopf: seit A-11 gibt es zwei gleichzeitig.
+    function emptyAction(mode) {
+      if (mode === "offen") {
+        // Nur Lieferung und Abholung aus; Küche und „Jetzt geöffnet" bleiben.
+        setChip($fDelivery, false);
+        setChip($fTakeaway, false);
+        render();
+      } else if (mode === "filter") {
         // Filter aus, Suchtext bleibt.
         setChip($fDelivery, false);
         setChip($fTakeaway, false);
@@ -2311,7 +2535,8 @@
     }
     $cuisine.addEventListener("change", render);
     $reset.addEventListener("click", clearFilters);
-    $emptyReset.addEventListener("click", emptyAction);
+    $emptyReset.addEventListener("click", () => emptyAction($emptyReset.dataset.mode));
+    $emptyOffen.addEventListener("click", () => emptyAction("offen"));
 
     // Meldelink: Text in die Zwischenablage kopieren, dann OSM-Notiz öffnen.
     // Kein preventDefault -> der Link öffnet den OSM-Editor wie gewohnt im neuen Tab.

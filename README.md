@@ -173,14 +173,19 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   lösen konnten
   ([`ADR-011`](docs/entscheidungen/ADR-011-pins-wieder-einheitlich.md)): der
   Zustand steht in Worten statt in Farbe.
+- [x] **Leere Karte mit Ausweg** – liefert gerade niemand, sagt die Karte, ab
+  wann wieder geliefert wird („ab 7:00 Uhr 1 Restaurant, ab 11:00 Uhr 29"), und
+  bietet die jetzt geöffneten Restaurants an. Der Standardfilter „Liefert jetzt"
+  bleibt
+  ([`ADR-015`](docs/entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md)).
 
 **Offen:**
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - [ ] **Größere UX-Umbauten** als Anforderungen: Telefonnummer in der Pipeline
-  und seit dem Review vom 2026-12-20 elf weitere Ideen
-  (A-10 bis A-20) — siehe
+  und seit dem Review vom 2026-12-20 zehn weitere Ideen
+  (A-10, A-12 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

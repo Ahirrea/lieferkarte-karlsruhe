@@ -8,7 +8,8 @@
 wird und wer jetzt schon geöffnet hat, um ohne Rätselraten zu entscheiden: warten,
 anrufen oder abholen.
 
-**Verfeinert am:** 2026-12-20
+**Verfeinert am:** 2026-12-20 · **Umgesetzt am:** 2026-12-21 (siehe
+[„Umsetzung"](#umsetzung-2026-12-21))
 **Bedient PRD:** „Kernschleife" Schritt 1 („muss ohne Interaktion nützlich
 sein") · „Erfolgskriterien": in unter 30 Sekunden ein bestellbares Restaurant
 **Eingeschränkt durch:** [ADR-007](../entscheidungen/ADR-007-standardfilter-liefert-jetzt.md)
@@ -438,28 +439,76 @@ bei A-2.
 
 ## Definition of Done
 
-- [ ] `FILTER_DEFAULTS` unverändert; der Standard ist weiter „Liefert jetzt".
-- [ ] `openStateNow()` aufgeteilt in `parseOpeningHours()` + `openStateAt()`,
+- [x] `FILTER_DEFAULTS` unverändert; der Standard ist weiter „Liefert jetzt".
+- [x] `openStateNow()` aufgeteilt in `parseOpeningHours()` + `openStateAt()`,
       `berlinNow(date)`; **verhaltensgleich** über 888 × 336 Halbstunden
       plus synthetische Fälle (Testplan 1). Es gibt keinen zweiten Parser.
-- [ ] `naechsteOeffnungen()` stimmt in allen 46 leeren Halbstunden mit dem
+- [x] `naechsteOeffnungen()` stimmt in allen 46 leeren Halbstunden mit dem
       Minuten-Scan überein (Testplan 2).
-- [ ] Leerzustand mit „Jetzt geöffnet" und ohne Suchtext: Zeitpunkt in ein oder
+- [x] Leerzustand mit „Jetzt geöffnet" und ohne Suchtext: Zeitpunkt in ein oder
       zwei Stufen (`AUSWEG_SCHWELLE = 10`), Geöffnete mit Lieferstatus in
       Worten, Knöpfe nach Tabelle. Alle Zahlen sind gerechnet.
-- [ ] „Unbekannt" ist nie „nein": `delivery == null` und `=== false` werden
+- [x] „Unbekannt" ist nie „nein": `delivery == null` und `=== false` werden
       getrennt genannt.
-- [ ] Kein automatischer Rückfall: Chips ändern sich nur durch Klick.
-- [ ] „Alle Restaurants zeigen" bleibt immer verfügbar.
-- [ ] F4-Modi mit Suchtext unverändert.
-- [ ] `#listeLeer` spiegelt Text und beide Knöpfe.
-- [ ] Beide Layout-Pfade: Knöpfe klickbar, Karte daneben ziehbar, keine
+- [x] Kein automatischer Rückfall: Chips ändern sich nur durch Klick.
+- [x] „Alle Restaurants zeigen" bleibt immer verfügbar.
+- [x] F4-Modi mit Suchtext unverändert.
+- [x] `#listeLeer` spiegelt Text und beide Knöpfe.
+- [x] Beide Layout-Pfade: Knöpfe klickbar, Karte daneben ziehbar, keine
       Überlappung; Screenshots der Produktverantwortlichen vorgelegt.
-- [ ] Tempo gemessen und notiert (Testplan 7).
-- [ ] `CACHE_VERSION` hochgezählt; ODbL-Attribution unverändert sichtbar; keine
+- [x] Tempo gemessen und notiert (Testplan 7).
+- [x] `CACHE_VERSION` hochgezählt; ODbL-Attribution unverändert sichtbar; keine
       Cookies, kein Tracking, nichts gespeichert.
-- [ ] Doku nach „Doku- und Backlog-Auswirkungen" nachgezogen, ADR-015 in
+- [x] Doku nach „Doku- und Backlog-Auswirkungen" nachgezogen, ADR-015 in
       beiden Orten `akzeptiert`.
+
+## Umsetzung (2026-12-21)
+
+Gebaut wie spezifiziert. Kurz vor dem Bau wurde nichts nachgemessen, denn die
+Zahlen stammten aus derselben Sitzung und derselben `restaurants.json`. Die
+Prüfungen unten bestätigen sie trotzdem, weil sie gegen die echte Woche laufen.
+
+**Drei Abweichungen von der Spezifikation, alle klein und benannt:**
+
+1. **Eine Filterauswertung `passt(r, lage, ohne)`.** Die Spezifikation
+   sah vor, die Kandidatenmengen „in derselben Schleife" mitzusammeln. Gebaut
+   ist stattdessen eine einzige Prädikatfunktion, die `render()` mit allen
+   Filtern und der Leerzustand mit ausgelassenen (`faehigkeit`, `offen`) fragt.
+   Das erfüllt die Absicht (keine zweite Filterlogik, ADR-013) und hält
+   `render()` frei von Code, der nur im Leerfall gebraucht wird. Nebenbei wird
+   `berlinNow()` jetzt **einmal je `render()`** gerechnet statt je Restaurant.
+2. **Parse-Cache.** Testplan 7 verfehlte sein Ziel zuerst: `ausweg()` kostete
+   bei 4× Drosselung **9,5 ms** statt unter 5 ms, fast alles für das erneute
+   Parsen von ~750 Öffnungszeiten. ADR-015 erlaubt für diesen Fall einen
+   Parse-Cache je Rohtext (`PARSE_CACHE`, `parseOpeningHoursCached()`), aber
+   ausdrücklich keinen Zeit-Cache. Mit Cache: **0,35 ms**.
+3. **Singular am Knopf:** „1 geöffnetes zeigen", erst ab 2 „N geöffnete
+   zeigen". Aufgefallen auf dem Screenshot.
+
+**Geprüft** (Playwright, echtes Leaflet 1.9.4 von unpkg, Uhr im Browser
+gestellt; die Skripte liegen außerhalb des Repos):
+
+| Prüfung | Ergebnis |
+|---|---|
+| Testplan 1: alte gegen neue `openStateNow()` | **0 Abweichungen** in 252.672 Vergleichen (888 Restaurants × 336 Halbstunden) und 5.712 synthetischen (17 Fälle × 336) |
+| Testplan 2: `naechsteOeffnungen()` gegen Minuten-Scan mit der **alten** Funktion | **46 von 46** leeren Halbstunden gleich (Zeitpunkt und Zahl, beide Stufen) |
+| Vorhersage über Tagesgrenzen (synthetisch) | „morgen ab 0:00 Uhr", „morgen ab 22:00 Uhr", „am Freitag ab 20:00 Uhr", `off` → kein Satz |
+| Texte | Mo 04:00, Mo 05:00 (nichts offen), Mo 06:30, Sa 03:00, Sa 09:00 (40 offen, 37 unbekannt, 3 „liefern nicht"), Thai + Liefert jetzt, Abholung + Jetzt geöffnet, nur Jetzt geöffnet + Thai („morgen ab 17:00 Uhr sind es 11"), Suchtext (F4-Modi unverändert) |
+| Knopf „geöffnete zeigen" | Chips Lieferung/Abholung aus, „Jetzt geöffnet" an, `?delivery=0`, `#count` = N, Fokus in `#search`; auch aus der Liste |
+| Layout 1280 px und 360 px | `elementFromPoint` trifft beide Knöpfe, neben dem Kasten trifft er die Karte, keine Überlappung mit Bedienzeile, `#mapControls` und Fußzeile, Knöpfe 44 px hoch |
+| Kontrast sekundärer Knopf | `--aktion` auf `--panel` 5,85:1 (Text und Umriss) |
+| Tempo bei 4× Drosselung (Median von 20 nach 20 Aufwärmläufen), alt → neu | leeres `render()` Mo 04:00 2,4 → **1,1 ms** (inkl. Ausweg, `ausweg()` allein 0,35 ms) · Standard Fr 19:30 12,95 → 9,65 ms · nur „Jetzt geöffnet" 130 → 102 ms · ohne Filter 154 → 152 ms |
+| Unittests | 59 grün (Pipeline unberührt) |
+
+Screenshots mit echten Kacheln (Mo 06:30 und Mo 05:00, Handy und Desktop) wurden
+der Produktverantwortlichen **vor** dieser Doku vorgelegt und freigegeben.
+
+**Eine Falle beim Prüfen, festgehalten für später:** Eine *eingefrorene*
+Ersatzuhr (`new Date()` liefert immer denselben Zeitpunkt) lässt Leaflets Kacheln
+unsichtbar. Das Einblenden rechnet die Deckkraft aus der vergangenen Zeit, und die
+bleibt dann 0. Die Kacheln laden mit HTTP 200, die Karte bleibt trotzdem grau.
+Für Screenshots muss die gestellte Uhr deshalb mitlaufen (fester Versatz statt
+fester Zeitpunkt). Für Zählungen ist die eingefrorene Uhr richtig.
 
 ## Umsetzungsschritte
 

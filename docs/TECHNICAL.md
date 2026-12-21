@@ -135,7 +135,7 @@ Die Filter im Kopf sind Chips (`aria-pressed`), UND-verknüpft. Vorbelegt ist
 |---|---|---|---|
 | 🚴 Lieferung | `#fDelivery` | `delivery === true` | **an** |
 | 🥡 Abholung | `#fTakeaway` | `takeaway === true` | aus |
-| 🕒 Jetzt geöffnet | `#fOpen` | `openStateNow(openingHours) === true` | **an** |
+| 🕒 Jetzt geöffnet | `#fOpen` | `openStateNow(openingHours, at) === true` | **an** |
 | 🍽️ Küche | `#cuisine` | Schlüssel in `cuisines` | leer |
 | Suche | `#search` | Name, Adresse, Küchenstil (Schlüssel + Label) | leer |
 
@@ -158,9 +158,50 @@ Beispiele: `?delivery=0&open=0` = alle Restaurants ·
 `?delivery=0&takeaway=1` = was jetzt zur Abholung offen hat. Beide sind auch
 App-Verknüpfungen im Manifest.
 
-Bei null Treffern zeigt `#empty` einen Leerzustand mit „Alle Restaurants zeigen".
-Das ist beim Standardfilter der Regelfall (nachts liefert niemand) und darf nicht
-entfernt werden.
+Alle Filter laufen durch **eine** Funktion, `passt(r, lage, ohne)`. `lage` kommt
+aus `filterLage()`, einmal je `render()`, und enthält Chips, Küche, Suchtext und
+**einen** Zeitpunkt `at = berlinNow()`. `ohne.faehigkeit` lässt Lieferung und
+Abholung aus, `ohne.offen` „Jetzt geöffnet". `render()` fragt mit allen Filtern,
+der Leerzustand mit ausgelassenen. Eine zweite Filterlogik gibt es nicht.
+
+### Leerzustand (`#empty`, F4, A-11)
+
+Bei null Treffern zeigt `#empty` einen Leerzustand. Beim Standardfilter ist das
+der Regelfall (gemessen 23 von 168 Wochenstunden, Mo–Do 03–07 Uhr, Sa 03–10 Uhr),
+und er darf nicht entfernt werden
+([ADR-007](./entscheidungen/ADR-007-standardfilter-liefert-jetzt.md)). Welcher
+Text gilt, entscheidet `updateEmptyState()`:
+
+| Lage | Text | Knöpfe (`emptyAction(mode)`) |
+|---|---|---|
+| Suchtext, mit Filtern gäbe es Treffer | „Keine Treffer für „…“ mit …" | „In allen N suchen" (`filter`) |
+| Suchtext, auch ohne Filter nichts | „Kein Restaurant passt zu …" | „Suche leeren" (`suche`) |
+| „Jetzt geöffnet" an, kein Suchtext | `ausweg()`: Lage · ab wann wieder (ein- oder zweistufig, `AUSWEG_SCHWELLE = 10`) · wer jetzt geöffnet hat, mit Lieferstatus in Worten | „N geöffnete zeigen" (`offen`: Lieferung und Abholung aus), nur wenn Lieferung oder Abholung an ist und N > 0 · „Alle Restaurants zeigen" (`alles`, dann sekundär gezeichnet) |
+| sonst | „Keine Treffer für die gewählten Filter." | „Alle Restaurants zeigen" (`alles`) |
+
+Der Ausweg ist ein **Angebot**: die Chips ändern sich nur durch den Klick, nie von
+selbst (ADR-007 hat den automatischen Rückfall verworfen). Alle Zahlen werden aus
+den Daten gerechnet. `#listeLeer` in der Ergebnisliste spiegelt Text und beide
+Knöpfe. Der Leerzustand aktualisiert sich nicht von selbst, wenn Zeit vergeht,
+genau wie `#count`.
+
+### Öffnungszeiten (ADR-004, ADR-015)
+
+Ein Parser, auswertbar zu jedem Zeitpunkt:
+
+| Funktion | Aufgabe |
+|---|---|
+| `parseOpeningHours(raw)` | liest den Text ohne Uhr → `null` · `{ immer }` · `{ nie }` · `{ byDay }`; die konservativen Regeln aus ADR-004 |
+| `parseOpeningHoursCached(raw)` | Parse-Cache je Rohtext (`PARSE_CACHE`). **Kein Zeit-Cache.** |
+| `openStateAt(parsed, at)` | offen/geschlossen/unbekannt zu `at = { day: 1..7, minutes }` in Berliner Wandzeit, inklusive Vortags-Ausläufer |
+| `openStateNow(raw, at = berlinNow())` | die alte Schnittstelle, unverändert für Popup, Liste und Filter |
+| `berlinNow(date = new Date())` | Wandzeit in Europe/Berlin |
+| `zeitPlus(at, delta)` | Wandzeit verschieben, über Tagesgrenzen; zählt `tage` mit |
+| `naechsteOeffnungen(kandidaten, at, schwellen)` | je Schwelle k der früheste Zeitpunkt (≤ 7 Tage), ab dem ≥ k geöffnet haben. Geprüft wird nur an Intervallbeginnen, mit `openStateAt()` |
+| `abZeit(z)` | „ab 7:00 Uhr" / „morgen ab …" / „am Montag ab …" |
+
+Wer Öffnungszeiten zu einem anderen Zeitpunkt braucht (A-15, „öffnet wieder um
+…"), nimmt `openStateAt()`. Ein zweiter Parser ist ein Regelbruch.
 
 ## Farbrollen (Frontend)
 
@@ -260,7 +301,10 @@ bei aktivem Filter „jetzt geöffnet" ausgewertet (Kurzschluss über `f.open`),
 `openStateNow()` der teuerste Schritt der Schleife ist. `berlinNow()` baut seinen
 `Intl.DateTimeFormat` **einmal** (`BERLIN_FMT`) statt je Aufruf — gemessen 62,9 →
 5,6 ms über 885 Auswertungen. `render()` liegt im Standardfilter bei 0,60 ms
-(Median von 20 gewärmten Läufen).
+(Median von 20 gewärmten Läufen). Seit A-11 wird `berlinNow()` nur noch einmal je
+`render()` gerechnet, und jeder Öffnungszeiten-Text wird nur einmal geparst. Bei 4×
+Drosselung mit echtem Leaflet: Standard Fr 19:30 12,95 → 9,65 ms, nur „Jetzt
+geöffnet" 130 → 102 ms, leeres `render()` samt Ausweg 1,1 ms.
 
 ### Ergebnisliste (A-2)
 

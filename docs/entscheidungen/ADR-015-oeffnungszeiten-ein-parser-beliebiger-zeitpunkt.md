@@ -1,6 +1,6 @@
 # ADR-015: Öffnungszeiten — ein Parser, auswertbar zu jedem Zeitpunkt
 
-**Status:** vorgeschlagen
+**Status:** akzeptiert
 **Datum:** 2026-12-20
 
 ## Kontext

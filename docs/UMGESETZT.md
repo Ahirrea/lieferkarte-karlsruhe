@@ -617,3 +617,46 @@ Zustände und Adress-Fallkette, Leerzustand, Sheet-Mechanik (Griff, ✕, Wischen
 bei 4× Drosselung: 300 Zeilen 13,5 ms, Scrollen ohne Frame über 100 ms · fünf
 Screenshots mit echten Kacheln, **vor** dieser Doku vorgelegt und freigegeben.
 `CACHE_VERSION` → `v8`.
+
+## Leere Karte mit Ausweg ✅
+
+**Was:** Ist die Karte bei „Jetzt geöffnet" leer, sagt der Leerzustand jetzt,
+**ab wann wieder** geliefert wird, und bietet die jetzt Geöffneten an:
+
+> Gerade liefert kein erfasstes Restaurant. Ab 7:00 Uhr liefert wieder 1
+> Restaurant, ab 11:00 Uhr sind es 29. Geöffnet haben jetzt 5 – ob sie liefern,
+> ist in OpenStreetMap nicht hinterlegt.
+>
+> **[5 geöffnete zeigen]** · [Alle Restaurants zeigen]
+
+Das gilt für jede Filterkombination mit „Jetzt geöffnet" ohne Suchtext, also auch
+für „Thai + Liefert jetzt". Mit Suchtext bleiben die F4-Texte.
+
+Anforderung: [A-11](./anforderungen/A-11-leere-karte-mit-ausweg.md). Grundsatz:
+[ADR-015](./entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md).
+Der Standardfilter bleibt „Liefert jetzt"
+([ADR-007](./entscheidungen/ADR-007-standardfilter-liefert-jetzt.md)); A-20,
+das ihn umkehren würde, bleibt Idee.
+
+**Warum:** Die Startkarte war in **23 von 168 Wochenstunden** leer (Mo–Do 03–07
+Uhr, Sa 03–10 Uhr, gemessen mit der seiteneigenen Logik). Der alte Leerzustand
+kannte nur „alles oder nichts". Ein Zeitpunkt existiert in allen 46 leeren
+Halbstunden, jetzt Geöffnete gibt es in 38 davon. Der alte Satz „Das heißt
+nicht, dass nichts geöffnet hat" war in 8 davon falsch und ist ersetzt.
+
+**Der Haken:** Der erste Zeitpunkt allein ist oft dürftig. Mo–Do liefert um
+07:00 genau ein Catering-Bistro, Auswahl gibt es erst ab 11:00 (29–34). Deshalb
+nennt der Text zwei Stufen: den ersten Lieferanten und den Zeitpunkt, ab dem es
+mindestens zehn sind. Und für „ab wann" brauchte `openStateNow()` einen
+Zeitpunkt als Parameter, ohne zweiten Parser. Die Funktion ist jetzt in
+`parseOpeningHours()` und `openStateAt()` geteilt. Darauf bauen später auch
+A-15 und „öffnet wieder um …" auf.
+
+**Geprüft:** alte gegen neue `openStateNow()` ohne Abweichung in 252.672 echten
+und 5.712 synthetischen Vergleichen · `naechsteOeffnungen()` gegen einen
+Minuten-Scan in 46 von 46 leeren Halbstunden gleich · Texte in zwölf Lagen,
+Knopf aus Karte und Liste, beide Layout-Pfade mit `elementFromPoint` und ohne
+Überlappung · Tempo bei 4× Drosselung: Leerzustand 0,35 ms (ohne Parse-Cache
+waren es 9,5 ms), Standard 12,95 → 9,65 ms · 59 Unittests grün · Screenshots mit
+echten Kacheln **vor** dieser Doku vorgelegt und freigegeben. `CACHE_VERSION` →
+`v9`.
