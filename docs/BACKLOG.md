@@ -471,13 +471,22 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
 
 ## Ausbau von bereits Umgesetztem
 
-Drei bewusst zurückgestellte Erweiterungen – jeweils erst nötig, wenn der
-aktuelle Kompromiss nicht mehr reicht:
+Bewusst zurückgestellte Erweiterungen – jeweils erst nötig, wenn der
+aktuelle Kompromiss nicht mehr reicht (eine davon inzwischen 🗑 verworfen):
 
-- [ ] **`opening_hours.js` vendoren** (lokal, kein CDN) für die volle
+- 🗑 ~~**`opening_hours.js` vendoren** (lokal, kein CDN) für die volle
   `opening_hours`-Abdeckung. Aktuell nicht nötig: ~90 % der getaggten Fälle
   wertet der eigene Mini-Parser schon eindeutig aus (siehe
-  [ADR-004](./entscheidungen/ADR-004-oeffnungszeiten-eigener-parser.md)).
+  [ADR-004](./entscheidungen/ADR-004-oeffnungszeiten-eigener-parser.md)).~~
+  **Verworfen am 2026-12-21.** Die Bibliothek wäre ein zweiter Parser, und
+  den schließen [ADR-004](./entscheidungen/ADR-004-oeffnungszeiten-eigener-parser.md)
+  und [ADR-016](./entscheidungen/ADR-016-oeffnungszeiten-komma-ergaenzt-nur-off-ist-unbekannt.md)
+  ausdrücklich aus. Außerdem weichen wir inzwischen an zwei Stellen bewusst
+  von ihr ab: `Tu off` ist bei uns „unbekannt" (ADR-016), und die Nacht über
+  Mitternacht gehört zum Vortag
+  ([ADR-017](./entscheidungen/ADR-017-oeffnungszeiten-nacht-gehoert-zum-vortag.md)).
+  Eingebunden würde sie diese Lesarten zurückdrehen. Sie bleibt, was sie
+  heute ist: ein Messwerkzeug aus npm, das nie ins Produkt gelangt.
 - [ ] **Leaflet lokal ins Repo legen** – macht die Offline-Fähigkeit unabhängig vom
   CDN. Bisher genügt der „best effort"-Precache. (BauWatch-KA macht das schon so,
   unter `vendor/leaflet/` – dort ist es das Muster.)
