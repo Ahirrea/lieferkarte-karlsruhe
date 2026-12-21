@@ -178,6 +178,10 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   bietet die jetzt geöffneten Restaurants an. Der Standardfilter „Liefert jetzt"
   bleibt
   ([`ADR-015`](docs/entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md)).
+- [x] **„Öffnet wieder um …" und „heute"** – ein geschlossenes Restaurant sagt
+  im Popup, wann es wieder öffnet („Öffnet wieder morgen um 11:00 Uhr"), die
+  Liste schreibt „geschlossen bis 18:00 Uhr", und in der Öffnungszeiten-Tabelle
+  ist die heutige Zeile markiert (siehe [`docs/UMGESETZT.md`](docs/UMGESETZT.md)).
 
 **Offen:**
 

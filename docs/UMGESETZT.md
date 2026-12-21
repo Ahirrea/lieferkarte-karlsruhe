@@ -660,3 +660,59 @@ Knopf aus Karte und Liste, beide Layout-Pfade mit `elementFromPoint` und ohne
 waren es 9,5 ms), Standard 12,95 → 9,65 ms · 59 Unittests grün · Screenshots mit
 echten Kacheln **vor** dieser Doku vorgelegt und freigegeben. `CACHE_VERSION` →
 `v9`.
+
+---
+
+## „Öffnet wieder um …" und „heute" in den Öffnungszeiten ✅
+
+**Was:** Zwei Feinschliff-Punkte aus dem [Backlog](./BACKLOG.md), gemeinsam
+umgesetzt am 2026-12-21.
+
+- **Popup:** unter „🔴 Jetzt geschlossen" eine eigene Zeile „Öffnet wieder um
+  17:00 Uhr" / „… morgen um 11:00 Uhr" / „… am Mittwoch um 14:00 Uhr" / „… am
+  nächsten Montag um 11:00 Uhr".
+- **Ergebnisliste:** „geschlossen bis 18:00 Uhr" / „… bis morgen 17:00 Uhr" /
+  „… bis Mittwoch 14:00 Uhr" statt „jetzt geschlossen".
+- **Öffnungszeiten-Tabelle:** die heute gültige Zeile trägt „· heute", ist fett
+  und liegt auf einer Fläche.
+
+**Warum:** „Jetzt geschlossen" allein lässt offen, ob sich Warten lohnt. Gemessen
+am Mo 15:00 mit der echten `restaurants.json`: 404 Restaurants sind zu, davon
+öffnen 148 noch heute, 189 morgen, 62 später in der Woche; nur 5 nicht innerhalb
+von 7 Tagen (3 × `closed`, 2 × nur eine „off"-Regel). In der Tabelle musste man
+bei „Di–Fr / Sa / Mo" selbst suchen, was gilt.
+
+**Entscheidungen der Produktverantwortung** (2026-12-21, jeweils die Empfehlung):
+eigene Zeile statt längerem Badge · in der Liste „geschlossen bis …" statt
+„jetzt geschlossen, öffnet um …" (bei 360 px ist die Zustandszeile ohnehin
+meist zweizeilig, geschlossene Zeilen werden im Mittel ~4 px höher; im
+Desktop-Panel hätte die lange Fassung 7 von 300 Zeilen dreizeilig gemacht, die
+kurze keine) · „heute" über Wort + fett + Fläche · keine ergänzte Zeile, wenn
+heute in keiner Regel steht (je nach Wochentag 12 bis 120 von 752 Werten).
+
+**Der Haken:** Kein zweiter Parser. „Öffnet wieder" ist
+`naechsteOeffnungen([r], at, [1])` aus A-11
+([ADR-015](./entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md)),
+und die Heute-Markierung folgt der Überschreib-Regel des Parsers: markiert wird
+die **letzte** Zeile, deren Tage heute enthalten (`Mo-Fr 17-23; We off` am
+Mittwoch → „Mi geschlossen"). So kann die Tabelle dem Badge nicht
+widersprechen. Wo der Parser den Text nicht auswerten kann (50 von 752), wird
+nichts markiert. Bei „vorübergehend/dauerhaft geschlossen" gibt es kein „öffnet
+wieder" — die Wochenzeiten gelten dann nicht (derzeit hat kein Restaurant
+diesen Status). Ein Nebenfund: an genau eine Woche entfernten Öffnungen hätte
+`abZeit()` „am Montag" gesagt, wenn heute Montag ist; es heißt jetzt „am
+nächsten Montag". Zwei echte Parser-Ungenauigkeiten, die beim Messen auffielen
+(„Tu off" allein, Komma als Zusatzregel), stehen als Aufgabe im
+[Backlog](./BACKLOG.md) — der Parser blieb unangetastet.
+
+**Geprüft:** 222 synthetische Prüfungen (über Mitternacht offen und zu, nächste
+Öffnung heute/morgen/anderer Wochentag/genau eine Woche, Start um 0:00,
+`closed`, alle Tage „off", `18:30+`, Freitext, Überschreibung, fehlender Tag,
+`PH`, jeweils auch mit Betriebsstatus) · Konsistenz über alle 888 Restaurants zu
+sechs Zeitpunkten (Mo 12/15/19 Uhr, So 23:30, Di 03:00, Sa 01:00): 0
+Verletzungen — „unbekannt" bekommt nie „geschlossen", Popup und Liste nennen
+dieselbe Zeit, höchstens eine Heute-Zeile · Tempo bei 4× Drosselung:
+`renderListe()` mit 300 Zeilen 11,1–13,6 ms statt 15,0–16,6 ms (die Uhr wird
+einmal je Liste gelesen statt je Zeile), ein Popup ~0,05 ms mehr · 59
+Unittests grün · Screenshots mit echtem Leaflet und echten Kacheln, Handy und
+Desktop, **vor** dieser Doku vorgelegt und freigegeben. `CACHE_VERSION` → `v10`.

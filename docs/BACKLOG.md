@@ -297,6 +297,22 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   anderen Namen und bleibt eine echte Meldung. Pipeline-Änderung: Tests mit
   genau diesen Fällen, vorher `python3 -m unittest discover -s tests -v`.
 
+- [ ] **Öffnungszeiten-Parser: zwei Fälle, in denen er „geschlossen" sagt,
+  obwohl offen oder unbekannt.** Gefunden am 2026-12-21 beim Messen für „öffnet
+  wieder um …" und „heute"; dort bewusst **nicht** behoben, weil jede
+  Parser-Änderung den Gleichheitstest alt gegen neu braucht (ADR-004, ADR-015).
+  (1) **Nur „off"-Regeln:** `Tu off` und `Mo off` (2 Restaurants) ergeben für
+  *alle* Tage „geschlossen", obwohl der Wert über die übrigen Tage nichts sagt —
+  das verletzt „unbekannt ist nie geschlossen". Vorschlag: steht kein einziger
+  Tag mit Zeiten im Wert, ist er `null`. (2) **Komma als Zusatzregel:** in OSM
+  *ergänzt* eine durch „," abgetrennte Regel die vorigen, `parseOpeningHours()`
+  lässt sie wie nach „;" *überschreiben*. Betroffen sind 26 Werte, in denen eine
+  Komma-Regel einen Tag einer früheren Regel wiederholt, z. B.
+  `Mo-Fr 11:30-15:00, Tu-Fr 18:00-22:00`: Di–Fr mittags heißt es „geschlossen",
+  und die Heute-Markierung trifft nur die Abendzeile. Beide Änderungen machen
+  `openStateAt()` großzügiger, also mehr „jetzt geöffnet" im Standardfilter —
+  vor dem Bau die Differenz mit echter `restaurants.json` messen.
+
 ## Niedrig – Feinschliff
 
 - [ ] **F7a – „& bestellen" nur dort, wo man bestellen kann.** Das Popup
@@ -359,20 +375,27 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   Tokens. Damit ist dieser Punkt **ein `@media`-Block, der ausschließlich `:root`
   überschreibt** – keine Suche durch alle Regeln mehr. Konkret zu überschreiben
   sind die Flächen/Text-Tokens (`--bg`, `--panel`, `--text`, `--muted`,
-  `--border`, `--flaeche-hover`) sowie die Hintergrundpaare der Zustände
+  `--border`, `--flaeche-hover`, `--heute-bg`) sowie die Hintergrundpaare der Zustände
   (`--zustand-*-bg`, `--status-bg`, `--hinweis-bg`); `--marke` bleibt, weil sie
   an Icons und `theme_color` hängt. Zwei Fallen: die Kontrastpaare müssen für
   dunkel **neu** gerechnet werden (die Werte aus A-4 gelten nur für hell), und
   `--auf-farbe` ist dann nicht mehr automatisch Weiß.
-- [ ] **„Heute" in der Öffnungszeiten-Tabelle hervorheben.** Bei „Di–Fr / Sa, So
+- [x] **„Heute" in der Öffnungszeiten-Tabelle hervorheben.** Bei „Di–Fr / Sa, So
   / Mo" muss man selbst suchen, was gerade gilt – `berlinNow()` kennt den
   Wochentag schon.
-- [ ] **„Jetzt geschlossen – öffnet wieder um 16:30".** Die Intervalle sind in
+  **Erledigt am 2026-12-21** zusammen mit dem nächsten Punkt, siehe
+  [UMGESETZT](./UMGESETZT.md) (Abschnitt „Öffnet wieder um …"):
+  die laut Parser heute gültige Zeile trägt „· heute", ist fett und hat eine
+  Fläche (`--heute-bg`).
+- [x] **„Jetzt geschlossen – öffnet wieder um 16:30".** Die Intervalle sind in
   `parseIntervals()` bereits geparst; die Zusatzinfo entscheidet, ob jemand bleibt.
   Nicht selbst aus den Intervallen rechnen: [A-11](./anforderungen/A-11-leere-karte-mit-ausweg.md)
   hat dafür `openStateAt()` und `naechsteOeffnungen()` gebaut
   ([ADR-015](./entscheidungen/ADR-015-oeffnungszeiten-ein-parser-beliebiger-zeitpunkt.md)).
   Dieser Punkt nutzt sie dann für ein einzelnes Restaurant mit, ohne zweiten Parser.
+  **Erledigt am 2026-12-21:** Popup „Öffnet wieder (morgen / am Mittwoch) um
+  17:00 Uhr" als eigene Zeile unter dem Badge, Liste „geschlossen bis 18:00 Uhr",
+  beides über `naechsteOeffnungen([r], at, [1])`.
 
 ## Datenqualität nachsehen
 
