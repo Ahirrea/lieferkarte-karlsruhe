@@ -1015,6 +1015,12 @@
               <button type="button" class="chip" id="fOpen" aria-pressed="true">🕒 Jetzt geöffnet</button>
               <span class="filter-hint">Nach den hinterlegten Öffnungszeiten. Unklare oder fehlende Zeiten fallen heraus.</span>
             </div>
+            <!-- A-15: zweiter Zeit-Chip, direkt unter „Jetzt geöffnet“, damit beide
+                 zusammen gelesen werden. Verengt nur, standardmäßig aus (ADR-007). -->
+            <div class="filter-row">
+              <button type="button" class="chip" id="fSpaet" aria-pressed="false">🌙 Nach 22 Uhr offen</button>
+              <span class="filter-hint">Heute um 22 Uhr noch geöffnet, nach den hinterlegten Öffnungszeiten. Ab 22 Uhr: wer jetzt offen hat. Unklare oder fehlende Zeiten fallen heraus.</span>
+            </div>
             <!-- Küchenstil-Filter: wird aus den Daten aufgebaut und bleibt versteckt,
                  solange kein Restaurant einen cuisine-Tag hat. Bewusst *ohne*
                  .filter-row-Hülle – eine leere Zeile mit Rahmen wäre sonst
@@ -1151,6 +1157,7 @@
     const $fDelivery = document.getElementById("fDelivery");
     const $fTakeaway = document.getElementById("fTakeaway");
     const $fOpen = document.getElementById("fOpen");
+    const $fSpaet = document.getElementById("fSpaet");
     const $reset = document.getElementById("resetFilters");
     const $cuisine = document.getElementById("cuisine");
     const $count = document.getElementById("count");
@@ -1658,6 +1665,18 @@
       return { day: ((at.day - 1 + tage) % 7 + 7) % 7 + 1, minutes: total - tage * 1440, tage };
     }
 
+    // „Nach 22 Uhr offen" (A-15): welcher Zeitpunkt geprüft wird.
+    // 22 Uhr des laufenden Abends, aber nie in der Vergangenheit – ab 22 Uhr
+    // und in der Nacht bis 5 Uhr (die gehört zum Vortag, ADR-017, und dessen
+    // 22 Uhr ist vorbei) gilt „jetzt". Wer um 22:00 schließt, ist um 22:00
+    // zu (Intervallende exklusiv) und fällt heraus. Kein Nutzer-Regler.
+    const SPAET_MINUTEN = 22 * 60;
+    const NACHT_ENDE_MINUTEN = 5 * 60;
+    function spaetZeitpunkt(at) {
+      if (!at.day || at.minutes >= SPAET_MINUTEN || at.minutes < NACHT_ENDE_MINUTEN) return at;
+      return { day: at.day, minutes: SPAET_MINUTEN };
+    }
+
     // „Ab wann wieder" (A-11): für jede Schwelle k der früheste Zeitpunkt
     // innerhalb von 7 Tagen, ab dem mindestens k der Kandidaten geöffnet haben.
     // Die Zahl kann nur an einem Intervallbeginn steigen – geprüft wird deshalb
@@ -2162,7 +2181,10 @@
     // bewusst ein enger Default – wer bestellen will, will jetzt bestellen.
     // Der Preis dafür sind wenige Treffer (nachts null), deshalb gibt es den
     // Leerzustand mit „Alle Restaurants zeigen" weiter unten.
-    const FILTER_DEFAULTS = { delivery: true, takeaway: false, open: true };
+    // `spaet` (A-15) ist standardmäßig aus; die drei Schlüssel davor sind
+    // ADR-007 und bleiben, wie sie sind.
+    const FILTER_DEFAULTS = { delivery: true, takeaway: false, open: true, spaet: false };
+    const FILTER_CHIP_KEYS = ["delivery", "takeaway", "open", "spaet"];
 
     function chipOn($chip) {
       return $chip.getAttribute("aria-pressed") === "true";
@@ -2177,12 +2199,13 @@
         delivery: chipOn($fDelivery),
         takeaway: chipOn($fTakeaway),
         open: chipOn($fOpen),
+        spaet: chipOn($fSpaet),
       };
     }
 
     function anyFilterActive() {
       const f = currentFilters();
-      return f.delivery || f.takeaway || f.open ||
+      return f.delivery || f.takeaway || f.open || f.spaet ||
              !!$cuisine.value || !!$search.value.trim();
     }
 
@@ -2192,6 +2215,7 @@
       setChip($fDelivery, false);
       setChip($fTakeaway, false);
       setChip($fOpen, false);
+      setChip($fSpaet, false);
       $cuisine.value = "";
       $search.value = "";
       render();
@@ -2209,13 +2233,16 @@
     }
 
     // Der Filterzustand einer Auswertung: einmal je render() gebaut, auch die
-    // Uhrzeit – alle Restaurants werden zum selben Zeitpunkt gefragt.
+    // Uhrzeit – alle Restaurants werden zum selben Zeitpunkt gefragt. Das gilt
+    // auch für `spaetAt`, den Zeitpunkt von „Nach 22 Uhr offen" (A-15).
     function filterLage() {
+      const at = berlinNow();
       return {
         f: currentFilters(),
         cuisine: $cuisine.value,
         q: $search.value.trim().toLowerCase(),
-        at: berlinNow(),
+        at,
+        spaetAt: spaetZeitpunkt(at),
       };
     }
 
@@ -2223,7 +2250,7 @@
     // der Leerzustand (A-11) mit einzelnen ausgelassenen – so gibt es keine
     // zweite Filterlogik, die auseinanderlaufen könnte (die Falle aus ADR-004
     // und ADR-013). `ohne.faehigkeit` lässt Lieferung und Abholung aus,
-    // `ohne.offen` „Jetzt geöffnet".
+    // `ohne.offen` „Jetzt geöffnet", `ohne.spaet` „Nach 22 Uhr offen".
     function passt(r, lage, ohne = {}) {
       const { f, cuisine, q } = lage;
       if (r.lat == null || r.lng == null) return false;
@@ -2245,6 +2272,10 @@
       // der Kurzschluss-Auswertung nur, wenn der Filter aktiv ist.
       if (!ohne.offen && f.open &&
           !(r.openingHours && openStateNow(r.openingHours, lage.at) === true)) return false;
+      // „Nach 22 Uhr offen" (A-15): dieselbe Auswertung, nur zu `spaetAt`.
+      // Kein zweiter Parser, keine Schließzeit-Rechnung; aus = kostet nichts.
+      if (!ohne.spaet && f.spaet &&
+          !(r.openingHours && openStateNow(r.openingHours, lage.spaetAt) === true)) return false;
       return true;
     }
 
@@ -2452,7 +2483,7 @@
 
     function nonDefaultFilters() {
       const f = currentFilters();
-      return ["delivery", "takeaway", "open"].some(k => f[k] !== FILTER_DEFAULTS[k]) ||
+      return FILTER_CHIP_KEYS.some(k => f[k] !== FILTER_DEFAULTS[k]) ||
              !!$cuisine.value || !!$search.value.trim();
     }
 
@@ -2464,6 +2495,7 @@
       if (f.delivery) names.push("„Lieferung“");
       if (f.takeaway) names.push("„Abholung“");
       if (f.open) names.push("„Jetzt geöffnet“");
+      if (f.spaet) names.push("„Nach 22 Uhr offen“");
       if ($cuisine.value) names.push(`„${cuisineLabel($cuisine.value)}“`);
       return names.length < 2 ? names.join("")
         : names.slice(0, -1).join(", ") + " und " + names[names.length - 1];
@@ -2495,7 +2527,16 @@
       const qRaw = $search.value.trim();
       const filterNames = activeFilterNames();
       let text, button, mode;
-      if (!qRaw && f.open) {
+      // Ist „Nach 22 Uhr offen" (A-15) der Grund, sagt der Leerzustand das
+      // zuerst und bietet nur diesen Chip zum Ausschalten an.
+      const ohneSpaet = f.spaet ? restaurants.filter(r => passt(r, lage, { spaet: true })).length : 0;
+      if (ohneSpaet > 0) {
+        const jetzt = lage.spaetAt === lage.at;
+        text = (jetzt ? "Jetzt hat keins davon geöffnet." : "Um 22 Uhr hat keins davon mehr offen.") +
+               ` Ohne „Nach 22 Uhr offen“ ${ohneSpaet === 1 ? "wäre es 1" : `wären es ${ohneSpaet}`}.`;
+        button = "„Nach 22 Uhr offen“ ausschalten";
+        mode = "spaet";
+      } else if (!qRaw && f.open) {
         text = ausweg(lage);
         button = "Alle Restaurants zeigen";
         mode = "alles";
@@ -2549,7 +2590,9 @@
         : `Gerade hat keines der gefilterten Restaurants geöffnet.`);
 
       // 2. Ab wann wieder – über alle, die die übrigen Filter bestehen.
-      const kandidaten = restaurants.filter(r => passt(r, lage, { offen: true }));
+      // Ohne „Nach 22 Uhr offen" (A-15) gerechnet: der Chip fragt einen
+      // anderen Zeitpunkt, die Vorhersage aber „ab wann jetzt".
+      const kandidaten = restaurants.filter(r => passt(r, lage, { offen: true, spaet: true }));
       const [erste, viele] = naechsteOeffnungen(kandidaten, lage.at, [1, AUSWEG_SCHWELLE]);
       if (erste && viele && viele.delta !== erste.delta) {
         saetze.push(`${gross(abZeit(erste.at))} ${verb(erste.n)} wieder ${anzahl(erste.n)}${geoeffnet}, ` +
@@ -2558,6 +2601,7 @@
         const z = viele || erste;
         saetze.push(`${gross(abZeit(z.at))} ${verb(z.n)} wieder ${anzahl(z.n)}${geoeffnet}.`);
       }
+      if (erste && f.spaet) saetze.push("Mit „Nach 22 Uhr offen“ können es weniger sein.");
 
       // 3. Wer jetzt geöffnet hat – ohne Lieferung/Abholung, sonst wie gefiltert.
       if (faehigkeit) {
@@ -2606,7 +2650,11 @@
     // Ausweg aus dem Leerzustand – je nach Grund ein anderer (F4, A-11).
     // Der Modus kommt vom Knopf: seit A-11 gibt es zwei gleichzeitig.
     function emptyAction(mode) {
-      if (mode === "offen") {
+      if (mode === "spaet") {
+        // Nur der Chip aus (A-15); alle anderen Filter und die Suche bleiben.
+        setChip($fSpaet, false);
+        render();
+      } else if (mode === "offen") {
         // Nur Lieferung und Abholung aus; Küche und „Jetzt geöffnet" bleiben.
         setChip($fDelivery, false);
         setChip($fTakeaway, false);
@@ -2616,6 +2664,7 @@
         setChip($fDelivery, false);
         setChip($fTakeaway, false);
         setChip($fOpen, false);
+        setChip($fSpaet, false);
         $cuisine.value = "";
         render();
       } else if (mode === "suche") {
@@ -2667,7 +2716,7 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(render, 150);
     });
-    for (const $chip of [$fDelivery, $fTakeaway, $fOpen]) {
+    for (const $chip of [$fDelivery, $fTakeaway, $fOpen, $fSpaet]) {
       $chip.addEventListener("click", () => {
         setChip($chip, !chipOn($chip));
         render();
@@ -2723,8 +2772,10 @@
     //   ?delivery=0&open=0        -> alle Restaurants
     //   ?delivery=0&takeaway=1    -> was jetzt zur Abholung offen hat
     //   ?cuisine=thai&q=lotus     -> Küchenstil und Suchtext
+    //   ?spaet=1                  -> „Liefert jetzt" und um 22 Uhr offen (A-15)
     // `nearby` und unbekannte Parameter bleiben unangetastet.
-    const URL_CHIPS = [["delivery", $fDelivery], ["takeaway", $fTakeaway], ["open", $fOpen]];
+    const URL_CHIPS = [["delivery", $fDelivery], ["takeaway", $fTakeaway], ["open", $fOpen],
+                       ["spaet", $fSpaet]];
     let urlStateReady = false;
 
     // Gibt den gewünschten Küchenstil zurück – der lässt sich erst setzen,
@@ -2742,7 +2793,7 @@
     function writeUrlState() {
       if (!urlStateReady) return;
       const p = new URLSearchParams(window.location.search);
-      for (const key of ["delivery", "takeaway", "open", "cuisine", "q"]) p.delete(key);
+      for (const key of [...FILTER_CHIP_KEYS, "cuisine", "q"]) p.delete(key);
       const f = currentFilters();
       for (const [key] of URL_CHIPS) {
         if (f[key] !== FILTER_DEFAULTS[key]) p.set(key, f[key] ? "1" : "0");
