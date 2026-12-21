@@ -163,6 +163,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   zusammen mit R11 umsetzen:** allein behoben entstünde genau der Zustand, den
   R11 beschreibt. Der `L`-Stub lädt kein `leaflet.css` und kann das nicht
   zeigen.
+  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
 - [ ] **R11 – Popup hat zwei rote Primäraktionen.** „Zur Website & bestellen →"
   und „⚑ Falsche Angabe melden" sind beide `var(--aktion)` (bis A-4:
   `var(--accent)`), fett, gleich groß und stehen direkt untereinander. Die
@@ -174,6 +175,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   verkehrt herum. Der Vorschlag bleibt richtig; F2 und R11 gehören in einen
   Schritt. Den größeren Umbau des Popups beschreibt die Idee A-10 in
   [`anforderungen/README.md`](./anforderungen/README.md).*
+  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
 - [x] **R7 – Suche drosseln, Popups faul bauen.** Erledigt mit
   [A-1](./anforderungen/A-1-standardfilter-entschaerfen.md): 150 ms Debounce auf
   das Suchfeld, `bindPopup(() => popupHtml(r))` statt vorab gebautem HTML samt
@@ -393,6 +395,7 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   bei der Lieferung „unbekannt" und 28 als „kein Lieferservice" eingetragen.
   „& bestellen" nur bei `delivery === true` oder `takeaway === true` zeigen (das
   sind 166 der 534), sonst „Zur Website →".
+  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
 - [ ] **Leaflet-Bedienelemente auf 44 px bringen.** Seit A-3 sind alle eigenen
   Bedienelemente 44 px groß. Leaflets Zoom-Knöpfe messen 30 × 30 px, das ✕ im
   Popup 24 × 24 px (gemessen am 2026-12-20 bei 390 px mit echtem Leaflet; aus
