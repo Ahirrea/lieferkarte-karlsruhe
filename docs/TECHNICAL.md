@@ -185,7 +185,7 @@ den Daten gerechnet. `#listeLeer` in der Ergebnisliste spiegelt Text und beide
 Knöpfe. Der Leerzustand aktualisiert sich nicht von selbst, wenn Zeit vergeht,
 genau wie `#count`.
 
-### Öffnungszeiten (ADR-004, ADR-015, ADR-016)
+### Öffnungszeiten (ADR-004, ADR-015, ADR-016, ADR-017)
 
 Ein Parser, auswertbar zu jedem Zeitpunkt:
 
@@ -221,6 +221,25 @@ Steht danach an **keinem** Tag eine Öffnungszeit (`Tu off`, `PH off`,
 der Spezifikation, die nicht genannte Tage als geschlossen liest. Ein ganzer
 Wert `closed`/`off` bleibt `{ nie: true }`. Gleichheitstest und Gegencheck
 gegen `opening_hours.js` (npm, nur zum Messen) stehen in `UMGESETZT.md`.
+
+**Weitere Fälle, die `null` ergeben** (2026-12-21, Präzisierungen von ADR-004):
+
+| Muster | Beispiel | Warum `null` |
+|---|---|---|
+| Monatskürzel irgendwo außerhalb der erkannten Regeln (`MONAT_RE`, Rest-Check) | `Apr-Sep Mo-Su 10:00-23:30` | `RULE_RE` beginnt erst beim Tageskürzel; ohne den Check galt der Wert auch im Dezember |
+| `off`/`closed` an einem Bereich in einer Liste mehrerer Bereiche (`parseIntervals`) | `We-Fr 11:30-15:00, 17:00-21:00 off` | nach Spezifikation gilt es für die ganze Regel, gemeint ist oft nur der letzte Bereich |
+
+Ein **einzelner** Bereich mit `off` (`Mo-Su 10:00-20:00; Mo 12:00-14:00 off`)
+bleibt wie bisher „an dem Tag geschlossen". `opening_hours.js` schnitte nur
+12–14 Uhr heraus; das Muster kommt in den Daten nicht vor, die Antwort ist die
+vorsichtigere.
+
+**Über Mitternacht** (ADR-017). `openStateAt()` nimmt den Ausläufer aus
+`byDay[Vortag]` (Bereiche mit `e < s`), egal ob eine spätere „;"-Regel den
+Folgetag nennt: `Mo-Sa 07:00-01:00; Su 07:00-23:00` ist So 00:30 offen,
+`…; Tu off` kürzt die Montagnacht nicht. `opening_hours.js` schneidet ab; wir
+weichen bewusst ab. Wer gegen die Referenz misst, erwartet an 223 Zeitpunkten
+je Woche (0–5 Uhr) `true` bei uns gegen `false` dort.
 
 **„Öffnet wieder" und „heute"** (2026-12-21). Ist ein Restaurant auswertbar
 geschlossen, zeigt das Popup unter dem Badge „🔴 Jetzt geschlossen" die Zeile

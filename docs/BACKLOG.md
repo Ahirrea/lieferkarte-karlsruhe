@@ -320,7 +320,7 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   Standardfilter: +1 am Mo 12:00 und Mi 12:30, sonst unverändert. Die
   Heute-Markierung zieht mit: jede geltende Zeile trägt „· heute".
 
-- [ ] **Öffnungszeiten-Parser: drei ältere Abweichungen von
+- [x] **Öffnungszeiten-Parser: drei ältere Abweichungen von
   `opening_hours.js`.** Beim Gegencheck für ADR-016 (alle 693 Werte × jede
   Viertelstunde einer Woche gegen npm `opening_hours@3`, nur wo unser Parser
   nicht „unbekannt" sagt) blieben 653 Zeitpunkte, an denen wir anders antworten.
@@ -338,6 +338,17 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   00:00–01:00 zu). ~20 Werte, nur 0–5 Uhr. Wörtlich nach Spezifikation, aber
   kaum so gemeint; vor einer Änderung klären, ob wir dem folgen wollen. Jede
   Änderung braucht den Gleichheitstest alt gegen neu (ADR-015, ADR-016).
+  **Erledigt am 2026-12-21**
+  ([ADR-017](./entscheidungen/ADR-017-oeffnungszeiten-nacht-gehoert-zum-vortag.md),
+  [`UMGESETZT.md`](./UMGESETZT.md)): (1) und (2) ergeben jetzt `null`, (3)
+  bleibt nach Entscheidung der Produktverantwortung bewusst wie bisher (die
+  Nacht gehört zum Vortag). Nachgemessen: (2) ändert 1.344 Viertelstunden (die
+  48 waren nur die Abweichungen zur Referenz), weil der ganze Wert `null` wird,
+  nicht nur die Regel; dabei fällt der
+  Lieferdienst Enzo's Pizza ganz aus „Liefert jetzt" (Di 12:00 47 → 46,
+  Sa 19:00 58 → 57). (3) sind 22 Werte und 223 Viertelstunden. Abweichungen zur
+  Referenz 653 → 227, alle aus Klasse (3) bis auf 4 Zeitpunkte, an denen wir
+  vorsichtiger antworten.
 
 ## Niedrig – Feinschliff
 

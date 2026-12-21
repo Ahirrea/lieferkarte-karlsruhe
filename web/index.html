@@ -1419,6 +1419,7 @@
     // falsche Aussage entsteht. Feiertage/Ferien (PH/SH) werden ignoriert
     // (ob heute Feiertag ist, lässt sich clientseitig nicht ermitteln).
     const DAY_NUM = { Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6, Su: 7 };
+    const MONAT_RE = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/;
 
     // Aktuelle Zeit in Europe/Berlin – unabhängig von der Zeitzone des Nutzers
     // und inkl. korrekter Sommer-/Winterzeit (über Intl). day: 1=Mo … 7=So.
@@ -1483,20 +1484,29 @@
     // null bei allem Unklaren (offene Zeiten "18:30+", sunrise, …).
     // Ein einzelner Bereich darf einen angehängten Modifikator tragen:
     // "17:30-22:00 off"/"…closed" -> dieser Bereich geschlossen (fällt raus),
-    // "…open" -> offen. Ein eingebetteter Freitext-Kommentar ("…") ist bewusst
-    // NICHT abgedeckt -> solche Einträge bleiben „unbekannt" (kein Badge).
+    // "…open" -> offen. Steht „off"/„closed" in einer Liste mehrerer Bereiche,
+    // ist der Wert mehrdeutig -> null (s. u.). Ein eingebetteter
+    // Freitext-Kommentar ("…") ist bewusst NICHT abgedeckt -> solche Einträge bleiben „unbekannt" (kein Badge).
     function parseIntervals(spec) {
       const t = spec.trim();
       if (/^(off|closed)$/i.test(t)) return []; // an diesem Tag geschlossen
       const out = [];
       let sawSegment = false;
+      const listig = t.split(",").filter(seg => seg.trim()).length > 1;
       for (const seg of t.split(",")) {
         const s = seg.trim();
         if (!s) continue;
         sawSegment = true;
         const m = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})(?:\s+(off|closed|open))?$/i.exec(s);
         if (!m) return null;
-        if (/^(off|closed)$/i.test(m[3] || "")) continue; // Bereich explizit geschlossen
+        if (/^(off|closed)$/i.test(m[3] || "")) {
+          // In einer Liste („11:30-15:00, 17:00-21:00 off") gilt das „off"
+          // nach Spezifikation für die ganze Regel, gemeint ist oft nur der
+          // letzte Bereich. Mehrdeutig -> null (ADR-004). Ein einzelner
+          // Bereich mit „off" bleibt wie bisher „an dem Tag geschlossen".
+          if (listig) return null;
+          continue; // Bereich explizit geschlossen
+        }
         const a = parseHM(m[1]), b = parseHM(m[2]);
         if (a == null || b == null) return null;
         out.push({ s: a, e: b });
@@ -1578,11 +1588,13 @@
         }
         if (!any) return null;
         // Bleibt zwischen den erkannten Regeln noch etwas Bedeutungstragendes übrig
-        // (Ziffern, ein Tageskürzel, off/closed)? Dann lieber „unbekannt" melden,
-        // statt aus einer Teil-Interpretation eine falsche Aussage abzuleiten.
+        // (Ziffern, ein Tageskürzel, off/closed, ein Monatskürzel)? Dann lieber
+        // „unbekannt" melden, statt aus einer Teil-Interpretation eine falsche
+        // Aussage abzuleiten. Monate: „Apr-Sep Mo-Su 10:00-23:30" galt sonst
+        // auch im Dezember als offen – RULE_RE fängt erst beim Tageskürzel an.
         let rest = "";
         for (let i = 0; i < s.length; i++) if (!covered[i]) rest += s[i];
-        if (/\d/.test(rest) || /off|closed/i.test(rest) ||
+        if (/\d/.test(rest) || /off|closed/i.test(rest) || MONAT_RE.test(rest) ||
             new RegExp("\\b(?:" + DAY_TOKEN + ")\\b").test(rest)) return null;
       }
       // Steht an keinem Tag eine Öffnungszeit („Tu off", „PH off"), sagt der
@@ -1608,6 +1620,11 @@
       if (openToday) return true;
 
       // Über-Mitternacht-Ausläufer vom Vortag (z. B. Fr 20:00-04:00 -> Sa 02:00 offen).
+      // Der Ausläufer gehört zum Vortag und bleibt, auch wenn eine spätere
+      // „;"-Regel den Folgetag nennt: „Mo-Sa 07:00-01:00; Su 07:00-23:00" ist
+      // So 00:30 offen, „…; Tu off" schneidet die Montagnacht nicht ab. Die
+      // Spezifikation (opening_hours.js) schnitte ab; wir weichen bewusst ab,
+      // weil Mapper es so fast nie meinen (ADR-017).
       const spillover = (byDay[prev] || []).some(({ s, e }) => e < s && minutes < e);
       return spillover ? true : false;
     }

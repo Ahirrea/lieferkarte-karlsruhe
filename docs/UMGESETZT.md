@@ -770,3 +770,81 @@ statt 34); offen/geschlossen/unbekannt am Mi 12:30 507/186/195 → 520/171/197 �
 Badge, „Öffnet wieder um …", Heute-Zeilen und „geschlossen bis …" in der Liste
 stimmen bei Chiang Mai, Oberländer Weinstube und Pizza da Roberto überein,
 keine Konsolenfehler · 59 Unittests grün. `CACHE_VERSION` → `v11`.
+
+## Öffnungszeiten: Monate und Listen-„off" sind unbekannt, die Nacht gehört zum Vortag ✅
+
+**Was:** Backlog-Aufgabe vom 2026-12-21 („drei ältere Abweichungen von
+`opening_hours.js`"), am selben Tag umgesetzt. Drei Fälle in
+`parseOpeningHours()`/`openStateAt()`, alle älter als ADR-016:
+
+1. **Monatsbereiche → „unbekannt".** `Apr-Sep Mo-Su 10:00-23:30`
+   (Zwitscherstube) galt auch im Dezember als offen, weil `RULE_RE` erst beim
+   Tageskürzel anfängt und der Rest-Check `Apr-Sep` durchließ. Der Rest-Check
+   sucht jetzt auch Monatskürzel (`MONAT_RE`).
+2. **`off` an einem Bereich in einer Zeitliste → „unbekannt".** In
+   `We-Fr 11:30-15:00, 17:00-21:00 off` gilt das `off` nach Spezifikation für
+   die ganze Regel, `parseIntervals()` strich nur den letzten Bereich. Das ist
+   mehrdeutig, also `null`. Betroffen sind Ürümchi und der Lieferdienst
+   Enzo's Pizza. Ein **einzelner** Bereich mit `off`
+   (`…; Mo 12:00-14:00 off`) bleibt wie bisher „an dem Tag geschlossen".
+3. **Über Mitternacht nach „;" bleibt, wie es war**
+   ([ADR-017](./entscheidungen/ADR-017-oeffnungszeiten-nacht-gehoert-zum-vortag.md)).
+   `Mo-Sa 07:00-01:00; Su 07:00-23:00` ist So 00:30 offen. `opening_hours.js`
+   schnitte den Ausläufer ab. Code unverändert, die Lesart steht jetzt als
+   Kommentar in `openStateAt()`.
+
+**Warum:** (1) und (2) waren Stellen, an denen die Karte eine sichere Aussage
+aus einem Wert ableitete, den sie nicht ganz verstand (ADR-004: unsicher →
+unbekannt). (3) ist wörtlich nach Spezifikation, aber kaum so gemeint.
+
+**Entscheidung der Produktverantwortung** (2026-12-21, die Empfehlung): Fall 3
+**bewusst abweichen**, der Ausläufer bleibt. Vorgelegt mit 22 Werten bei 22
+Restaurants (3 Lieferdienste), 223 Viertelstunden je Woche, „Liefert jetzt"
+nach Spezifikation Sa 00:30 5 → 3, So 00:30 4 → 2, So 01:00 3 → 2. Verworfen
+wurde damit die Spezifikations-Lesart, die die Abweichung zur Referenz auf
+4 Zeitpunkte gesenkt hätte.
+
+**Warum kein ADR für (1) und (2):** Beide sind Präzisierungen innerhalb von
+ADR-004 („alles Unsichere ergibt `null`"; Monatsbereiche stehen dort schon als
+Beispiel) und legen keine neue Lesart fest. (3) legt fest, wie wir einen
+gültigen Wert anders lesen als die Spezifikation, und bindet künftige
+Parser-Arbeit. Deshalb ADR-017.
+
+**Der Haken:** (2) macht den **ganzen** Wert unbekannt, nicht nur die
+mehrdeutige Regel. Enzo's Pizza (`Tu-Th 11:30-14:00, 17:30-22:00;
+Fr 11:30-13:00, 17:30-22:00 off; Sa, Su 17:30-22:00`) hat damit nirgends mehr
+einen Badge und fällt ganz aus „Liefert jetzt", obwohl nur der Freitag
+mehrdeutig ist. So verfährt der Parser mit jedem Teil, den er nicht versteht.
+Eine Lesart „Freitag unbekannt, Rest gilt" bräuchte einen Tageszustand
+„unbekannt", den ADR-016 für 2 Restaurants schon abgelehnt hat.
+
+**Geprüft:**
+
+- **Gleichheitstest** alt (git `HEAD`) gegen neu, Code wörtlich aus beiden
+  Seiten geschnitten, alle 693 echten Werte × jede Viertelstunde einer Woche
+  (465.696 Zeitpunkte): **0 Abweichungen** außerhalb der zwei gewollten
+  Klassen. Monat: `true → null` 378, `false → null` 294 (1 Wert). Listen-`off`:
+  `true → null` 244, `false → null` 1.100 (2 Werte).
+- **Gegen `opening_hours.js`** (npm `opening_hours@3`, Woche Mo 2026-12-14 bis
+  So 2026-12-20, nur wo wir nicht „unbekannt" sagen): 653 → **227**
+  Zeitpunkte, alle Über-Mitternacht nach „;" (ADR-017). Ein Prototyp der
+  Spezifikations-Lesart senkte das auf 4. Diese 4 Zeitpunkte bleiben auch so:
+  `Mo-Fr 15:00-01:00; …; Tu off` Mi 00:00–01:00. Dort sagt die Referenz
+  „offen", wir „geschlossen".
+- **39 synthetische Fälle** (Monate vorn/mitten/ohne Tag, `off` am Ende/Anfang
+  einer Liste, `closed`, ohne Tageskürzel; Gegenproben: Liste ohne `off`, Liste
+  mit `open`, einzelner Bereich mit `off`, „," + Bereichs-`off`, Über-Mitternacht
+  mit und ohne Folgeregel, `…; Tu off`, `…; Su off`, Komma-Ergänzung,
+  `Tu off`, `24/7`, `closed`), davon 29 zusätzlich alt = neu. 5 Gegenproben
+  über eine ganze Woche ohne Abweichung zu `opening_hours.js`.
+- **Echte Seite** mit echtem Leaflet und echten Kacheln, Uhr eingefroren, alte
+  Seite daneben. „Liefert jetzt" alt → neu: Mo 12:00 39, **Di 12:00 47 → 46**,
+  Fr 19:30 60, Sa 00:30 5, **Sa 19:00 58 → 57**, So 01:00 3, So 23:30 5,
+  Di 03:00 0. Die beiden Änderungen kommen von Enzo's Pizza.
+  offen/geschlossen/unbekannt verschieben sich je Zeitpunkt um höchstens 3 nach
+  „unbekannt" (z. B. Mo 12:00 396/295/197 → 395/293/200). Bei Enzo's Pizza,
+  Ürümchi und Zwitscherstube gibt es keinen Badge, keine Zeile „Öffnet wieder …"
+  und keine Heute-Markierung mehr; in der Liste steht „Öffnungszeit unbekannt".
+  Pizza Sofort (Fall 3) ist zu allen acht Zeitpunkten unverändert, auch Sa
+  00:30 „jetzt geöffnet". Keine Konsolenfehler.
+- 59 Unittests grün. `CACHE_VERSION` → `v12`.

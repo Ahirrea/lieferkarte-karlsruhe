@@ -187,6 +187,11 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   meint, und ein Wert wie `Tu off` heißt „unbekannt" statt an allen Tagen
   „geschlossen"
   ([`ADR-016`](docs/entscheidungen/ADR-016-oeffnungszeiten-komma-ergaenzt-nur-off-ist-unbekannt.md)).
+- [x] **Öffnungszeiten mit Monaten oder mehrdeutigem „off"** heißen
+  „unbekannt" statt „offen" (`Apr-Sep …` galt sonst auch im Dezember), und
+  eine Nacht über Mitternacht gehört bewusst zum Vortag, auch wenn eine
+  spätere Regel den Folgetag nennt
+  ([`ADR-017`](docs/entscheidungen/ADR-017-oeffnungszeiten-nacht-gehoert-zum-vortag.md)).
 
 **Offen:**
 
