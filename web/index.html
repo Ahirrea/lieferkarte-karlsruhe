@@ -489,6 +489,110 @@
       margin: 0 0 0.4rem;
     }
     .meld-hint { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; }
+    /* Die Frage unter dem Kennzeichen (A-9). Neutrale Fläche: Die Knöpfe sind
+       Interaktion (--aktion), Dank und „schon gemeldet" sind weder Marke noch
+       Zustand – Grün hieße hier „liefert" (ADR-009). Alle Regeln tragen
+       `.leaflet-container`, sonst gewinnt leaflet.css (Linkblau, 17 px Rand
+       an jedem <p>; A-10). */
+    .leaflet-container .frage {
+      margin: 0.15rem 0 0.4rem;
+      padding: 0.2rem 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .leaflet-container .frage-zeile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-height: 44px;
+    }
+    .leaflet-container .frage-text { font-weight: 600; }
+    .leaflet-container .frage-knoepfe { display: flex; flex: 0 0 auto; gap: 0.4rem; }
+    /* 44 × 44 px Trefferfläche: Der Knopf selbst ist so groß, gezeichnet wird
+       nur die innere Fläche (36 px hoch) – so bleiben zwei Zeilen kompakt. */
+    .leaflet-container .frage-knopf {
+      min-width: 52px;
+      height: 44px;
+      padding: 4px 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-weight: 600;
+      color: var(--aktion);
+      cursor: pointer;
+    }
+    .leaflet-container .frage-knopf > span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 0 0.7rem;
+      border: 1px solid var(--aktion);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    .leaflet-container .frage-knopf:hover > span { background: var(--aktion-schwach); }
+    .leaflet-container .frage-knopf[aria-pressed="true"] > span {
+      background: var(--aktion);
+      color: var(--auf-farbe);
+    }
+    .leaflet-container .frage-knopf[aria-pressed="true"]:hover > span { background: var(--aktion-hover); }
+    .leaflet-container .frage-knopf:focus-visible { outline: none; }
+    .leaflet-container .frage-knopf:focus-visible > span,
+    .leaflet-container .frage-dank:focus-visible {
+      outline: 2px solid var(--aktion);
+      outline-offset: 2px;
+    }
+    .leaflet-container .frage-label { margin: 0.15rem 0 0.2rem; font-size: 0.72rem; color: var(--muted); }
+    /* Mit einem Tipp ganz markierbar: der Ausweg, wenn das Kopieren scheitert. */
+    .leaflet-container .notiz-text {
+      margin: 0 0 0.4rem;
+      padding: 0.35rem 0.5rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.76rem;
+      overflow-wrap: anywhere;
+      -webkit-user-select: all;
+      user-select: all;
+    }
+    .leaflet-container .frage .popup-knopf { min-height: 44px; }
+    .leaflet-container .frage-hinweis { margin: 0.3rem 0 0.25rem; font-size: 0.72rem; color: var(--muted); }
+    .leaflet-container .kopier-fehler { margin: 0.3rem 0 0.25rem; font-size: 0.76rem; font-weight: 600; color: var(--text); }
+    .leaflet-container .frage-dank { margin: 0.3rem 0; }
+    .leaflet-container .frage-dank .leise,
+    .leaflet-container .frage-gemeldet .leise { color: var(--muted); }
+    .leaflet-container .frage-gemeldet { margin: 0.3rem 0; }
+    .leaflet-container .frage-gemeldet a { color: var(--aktion); font-weight: 600; white-space: nowrap; }
+    /* Fortschrittskasten im Panel „Diese Woche neu" (A-9). Der Balken ist
+       Beiwerk zum Satz und trägt keinen Zustand: --muted (5,33:1 auf Weiß,
+       über den 3:1 für grafische Elemente), nie --zustand-*. */
+    .fortschritt {
+      margin: 0.4rem 0.35rem 0.6rem;
+      padding: 0.5rem 0.6rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+    .fortschritt p { margin: 0; }
+    .fortschritt .f-titel { font-weight: 600; }
+    .fortschritt .f-text { margin-top: 0.35rem; font-size: 0.74rem; color: var(--muted); }
+    .fortschritt-balken {
+      height: 0.6rem;
+      margin-top: 0.35rem;
+      background: var(--panel);
+      border: 1px solid var(--muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fortschritt-balken > span { display: block; height: 100%; background: var(--muted); }
     /* Die Fußzeile ist ein Struktur-Element, kein Zierrat: sie trägt die
        ODbL-Pflichtangabe, liegt immer im Fluss und darf von keinem Overlay und
        keinem Sheet verdeckt werden (ADR-008). Ihre gemessene Höhe steht als
@@ -1876,27 +1980,137 @@
       return { immer: true };
     }
 
-    // Baut einen fertigen Meldetext für eine OSM-Notiz.
-    // Nennt den aktuell getaggten Ist-Wert, damit die Notiz sofort brauchbar ist.
+    // ---- OSM-Notizen (A-9, ADR-018) ----
+    // Die Seite sendet nie selbst: Sie baut den Text, kopiert ihn und öffnet
+    // das OSM-Formular. Absenden ist eine Handlung des Menschen bei OSM.
+    // Der Anfang und die Kennung in Klammern sind die Schnittstelle zum
+    // Wochenscan (`NOTE_PREFIX` und `NOTE_PLACE_RE` in scanner.py): daran
+    // erkennt er die Notiz wieder. Gemeinsamer Testfall:
+    // tests/notiz_beispiel.json.
+    const NOTIZ_PRAEFIX = "Lieferkarte Karlsruhe –";
+    const notizWer = r => `„${r.name}“ (${r.placeId})`;
+    const NOTIZ_AUSSAGEN = {
+      delivery: { ja: ["liefert nach Hause", "delivery=yes"],
+                  nein: ["liefert nicht", "delivery=no"] },
+      takeaway: { ja: ["bietet Abholung an", "takeaway=yes"],
+                  nein: ["bietet keine Abholung an", "takeaway=no"] },
+    };
+
+    // Notiz aus den Antworten; `antworten` ist { delivery, takeaway } mit
+    // true / false oder nichts. Ohne Antwort gibt es keinen Text.
+    function notizText(r, antworten) {
+      const teile = ["delivery", "takeaway"]
+        .filter(feld => typeof antworten[feld] === "boolean")
+        .map(feld => NOTIZ_AUSSAGEN[feld][antworten[feld] ? "ja" : "nein"]);
+      if (!teile.length) return "";
+      return `${NOTIZ_PRAEFIX} Hinweis eines Gastes: ${notizWer(r)} ` +
+        `${teile.map(t => t[0]).join(" und ")}. In OpenStreetMap fehlt das bisher. ` +
+        `Bitte prüfen und ${teile.map(t => t[1]).join(", ")} eintragen. Danke!`;
+    }
+
+    // Meldetext der Zeile „Falsche Angabe melden": nennt nur, was wirklich
+    // eingetragen ist. Fehlende Angaben übernimmt die Frage darüber.
     function meldeText(r) {
       const ist = [];
       if (r.delivery === true) ist.push("Lieferung (delivery) ist als „ja“ getaggt");
       else if (r.delivery === false) ist.push("Lieferung (delivery) ist als „nein“ getaggt");
-      else ist.push("Lieferung (delivery) ist gar nicht getaggt");
       if (r.takeaway === true) ist.push("Abholung (takeaway) ist als „ja“ getaggt");
       else if (r.takeaway === false) ist.push("Abholung (takeaway) ist als „nein“ getaggt");
-      else ist.push("Abholung (takeaway) ist gar nicht getaggt");
 
-      const adr = r.address ? ", " + r.address : "";
-      let t = `Lieferkarte Karlsruhe – mögliche falsche Angabe bei „${r.name}“${adr}. `;
-      if (ist.length) t += "Aktuell: " + ist.join("; ") + ". ";
-      t += "Nach meiner Kenntnis stimmt das nicht – bitte den korrekten Wert prüfen und eintragen. Danke!";
+      let t = `${NOTIZ_PRAEFIX} mögliche falsche Angabe bei ${notizWer(r)}. `;
+      if (ist.length) {
+        t += "Aktuell: " + ist.join("; ") + ". Nach meiner Kenntnis stimmt das " +
+             "nicht – bitte den korrekten Wert prüfen und eintragen. Danke!";
+      } else {
+        t += "Nach meiner Kenntnis stimmt hier etwas nicht – bitte prüfen und korrigieren. Danke!";
+      }
       return t;
     }
 
-    // OSM-Notiz-Editor, punktgenau auf das Restaurant zentriert (kein Konto nötig).
+    // OSM-Notiz-Formular (kein Konto nötig): `lat`/`lon` setzen den Marker auf
+    // das Restaurant, der Hash den Ausschnitt, `layers=N` zeigt vorhandene
+    // Notizen. Der Text lässt sich per URL nicht vorausfüllen.
     function osmNoteUrl(r) {
-      return `https://www.openstreetmap.org/note/new#map=19/${r.lat}/${r.lng}&layers=N`;
+      return `https://www.openstreetmap.org/note/new?lat=${r.lat}&lon=${r.lng}` +
+        `#map=19/${r.lat}/${r.lng}&layers=N`;
+    }
+
+    // Für welche Restaurants in dieser Sitzung schon ein Text kopiert wurde.
+    // Nur im Speicher der Seite, nach dem Neuladen weg (kein localStorage).
+    // Ob wirklich abgesendet wurde, weiß die Seite nie – deshalb heißt es
+    // „kopiert" und „vorbereitet", nie „gemeldet".
+    const notizVorbereitet = new Set();
+    const DANK_SPAETER = "Hier erscheint die Angabe, sobald Freiwillige sie " +
+      "eingetragen haben und der nächste Wochenabgleich gelaufen ist (sonntags).";
+
+    function frageZeileHtml(feld, text) {
+      const knopf = (wert, wort) =>
+        `<button type="button" class="frage-knopf" data-feld="${feld}" ` +
+        `data-wert="${wert}" aria-pressed="false"><span>${wort}</span></button>`;
+      return `<div class="frage-zeile" data-feld="${feld}" role="group" aria-label="${esc(text)}">` +
+        `<span class="frage-text">${esc(text)}</span>` +
+        `<span class="frage-knoepfe">${knopf("ja", "Ja")}${knopf("nein", "Nein")}</span></div>`;
+    }
+
+    // Die Frage unter dem Kennzeichen (A-9). Sie ersetzt das Kennzeichen
+    // nicht, und keine Antwort ändert einen Zustand: „unbekannt" bleibt, bis
+    // das Tag in OpenStreetMap steht (ADR-007, ADR-018).
+    function frageHtml(r) {
+      const feld = r.delivery == null ? "delivery" : r.takeaway == null ? "takeaway" : null;
+      if (!feld) return "";
+      if (r.businessStatus && r.businessStatus !== "OPERATIONAL") return "";
+      if (r.openNote) {
+        return `<div class="frage"><p class="frage-gemeldet">Schon gemeldet – ` +
+          `<span class="leise">wartet auf Freiwillige bei OpenStreetMap.</span> ` +
+          `<a href="https://www.openstreetmap.org/note/${encodeURIComponent(r.openNote)}" ` +
+          `target="_blank" rel="noopener">Notiz ansehen</a></p></div>`;
+      }
+      if (notizVorbereitet.has(r.placeId)) {
+        return `<div class="frage"><p class="frage-dank">✔ Notiz vorbereitet – danke! ` +
+          `<span class="leise">${DANK_SPAETER}</span></p></div>`;
+      }
+      return `<div class="frage" data-place="${esc(r.placeId)}">` +
+        frageZeileHtml(feld, feld === "delivery" ? "Liefert dieses Restaurant?" : "Kann man hier abholen?") +
+        `<div class="frage-mehr" aria-live="polite"></div></div>`;
+    }
+
+    // Antworten stehen im DOM (aria-pressed), nicht in einer Variablen: Das
+    // Popup wird bei jedem Öffnen neu gebaut, und so kann nichts auseinander-
+    // laufen.
+    function frageAntworten($frage) {
+      const antworten = {};
+      for (const k of $frage.querySelectorAll('.frage-knopf[aria-pressed="true"]')) {
+        antworten[k.dataset.feld] = k.dataset.wert === "ja";
+      }
+      return antworten;
+    }
+
+    function frageAktualisieren($frage) {
+      const r = restaurants.find(x => x.placeId === $frage.dataset.place);
+      const $mehr = $frage.querySelector(".frage-mehr");
+      if (!r || !$mehr) return;
+      const text = notizText(r, frageAntworten($frage));
+      if (!text) {
+        // Ohne Antwort klappt alles wieder zu, auch die zweite Frage.
+        $mehr.innerHTML = "";
+        return;
+      }
+      if (!$mehr.firstChild) {
+        // Die zweite Frage nur, wenn auch Abholung fehlt und nicht schon die
+        // erste Zeile danach fragt. Freiwillig.
+        const zweite = r.delivery == null && r.takeaway == null
+          ? frageZeileHtml("takeaway", "Und Abholung?") : "";
+        $mehr.innerHTML = zweite +
+          `<p class="frage-label">Deine öffentliche Notiz an OpenStreetMap:</p>` +
+          `<p class="notiz-text"></p>` +
+          `<a class="notiz-kopieren popup-knopf haupt" href="${esc(osmNoteUrl(r))}" ` +
+          `target="_blank" rel="noopener">📋 Text kopieren &amp; OSM-Notiz öffnen</a>` +
+          `<p class="frage-hinweis">Dort einfügen und absenden – ohne Konto.</p>`;
+      }
+      $mehr.querySelector(".notiz-text").textContent = text;
+      $mehr.querySelector(".notiz-kopieren").dataset.text = text;
+      const fehler = $mehr.querySelector(".kopier-fehler");
+      if (fehler) fehler.remove();
     }
 
     // Die Knopfzeile (A-10). Ohne Website und Nummer entfällt sie ganz.
@@ -1981,22 +2195,22 @@
     function popupHtml(r) {
       let html = `<div class="popup-name">${esc(r.name)}</div>`;
       if (r.address) html += `<div class="popup-addr">${esc(r.address)}</div>`;
-      html += aktionenHtml(r) + zeitHtml(r) + faktenHtml(r);
+      html += aktionenHtml(r) + zeitHtml(r) + faktenHtml(r) + frageHtml(r);
       const cuisines = cuisinesOf(r);
       if (cuisines.length) {
         html += `<div class="popup-cuisine"><span class="label">🍽️ Küche:</span> ` +
                 `${esc(cuisines.map(cuisineLabel).join(", "))}</div>`;
       }
 
-      // Meldemöglichkeit: immer anzeigen. Der Text kann per URL nicht in die
-      // OSM-Notiz vorbefüllt werden, deshalb kopieren wir ihn in die Zwischenablage
-      // und öffnen den Notiz-Editor – Einfügen genügt dann.
+      // Meldezeile für alles andere (falscher Wert, falsche Adresse): immer
+      // anzeigen. Derselbe Weg wie bei der Frage – kopieren, OSM-Formular
+      // öffnen, dort einfügen.
       const meldung = meldeText(r);
       html += `<details class="meld">`;
       html += `<summary>⚑ Falsche Angabe melden</summary>`;
       html += `<div class="meld-body">`;
-      html += `<p class="meld-text">${esc(meldung)}</p>`;
-      html += `<a class="meld-copy popup-link" href="${esc(osmNoteUrl(r))}" target="_blank" rel="noopener" data-text="${esc(meldung)}">📋 Text kopieren &amp; OSM-Notiz öffnen</a>`;
+      html += `<p class="meld-text notiz-text">${esc(meldung)}</p>`;
+      html += `<a class="notiz-kopieren popup-link" href="${esc(osmNoteUrl(r))}" target="_blank" rel="noopener" data-text="${esc(meldung)}">📋 Text kopieren &amp; OSM-Notiz öffnen</a>`;
       html += `<div class="meld-hint">Der Text wird kopiert – im OSM-Fenster nur noch einfügen (Strg/⌘ + V) und absenden. Kein Konto nötig.</div>`;
       html += `</div></details>`;
 
@@ -2033,6 +2247,23 @@
       return [what, when].filter(Boolean).join(" · ");
     }
 
+    // Fortschrittskasten (A-9): wie groß die Lücke bei „Lieferung" ist.
+    // „Bekannt" heißt ja **oder** nein. Jede Zahl kommt aus den geladenen
+    // Daten (F6); ohne Daten entfällt der Kasten.
+    function fortschrittHtml() {
+      const n = restaurants.length;
+      if (!n) return "";
+      const bekannt = restaurants.filter(r => r.delivery != null).length;
+      const rest = n - bekannt;
+      const titel = `Lieferung: bei ${bekannt} von ${n} Restaurants bekannt (${prozent(bekannt, n)})`;
+      return `<section class="fortschritt"><p class="f-titel">${esc(titel)}</p>` +
+        `<div class="fortschritt-balken" role="img" aria-label="${bekannt} von ${n}">` +
+        `<span style="width: ${(100 * bekannt / n).toFixed(1)}%"></span></div>` +
+        (rest ? `<p class="f-text">Bei den übrigen ${rest} steht in OpenStreetMap nichts dazu. ` +
+          `Du kennst eines? Im Popup des Restaurants kannst du es melden.</p>` : "") +
+        `</section>`;
+    }
+
     function renderFeed(feed) {
       const items = (feed && feed.items) || [];
       const counts = (feed && feed.counts) || {};
@@ -2065,7 +2296,7 @@
         `gab es keine Änderungen in OpenStreetMap.`;
 
       if (!total) {
-        $feedBody.innerHTML = `<p class="feed-empty">${esc(leererScan)} ` +
+        $feedBody.innerHTML = fortschrittHtml() + `<p class="feed-empty">${esc(leererScan)} ` +
           `Der nächste Scan läuft sonntags.</p>`;
         return;
       }
@@ -2076,7 +2307,7 @@
         Object.keys(counts).filter(t => !known.includes(t)).map(t => ({ type: t, label: t }))
       );
 
-      let html = "";
+      let html = fortschrittHtml();
       if (feed.until && !items.some(it => it.detectedAt === feed.until)) {
         html += `<p class="feed-empty">${esc(leererScan)} ` +
                 `Die Liste zeigt ältere Meldungen dieser Woche.</p>`;
@@ -2170,16 +2401,32 @@
     // `toggle` steigt nicht auf, deshalb die Capture-Phase.
     $map.addEventListener("toggle", (e) => {
       const block = e.target;
-      const popup = block.open && block.closest(".leaflet-popup-content-wrapper");
+      if (block.open) insBild(block);
+    }, true);
+
+    // Schiebt die Karte so, dass `block` im Popup frei liegt. Auch die Frage
+    // (A-9) braucht das, ausgelöst durch einen Klick statt durch `toggle`.
+    // Unten zählt, was wirklich über dem Popup liegt: die Kartenknöpfe und
+    // Leaflets Zoom-Knöpfe, **gemessen** – am Handy beginnen sie rund 100 px
+    // über dem Kartenrand, die festen 60 px reichten dafür nicht.
+    function insBild(block) {
+      const popup = block.closest(".leaflet-popup-content-wrapper");
       if (!popup) return;
       const karte = $map.getBoundingClientRect();
+      const p = popup.getBoundingClientRect();
       const oben = karte.top + POPUP_OPTS.autoPanPaddingTopLeft[1];
-      const unten = karte.bottom - POPUP_OPTS.autoPanPaddingBottomRight[1];
+      let unten = karte.bottom - POPUP_OPTS.autoPanPaddingBottomRight[1];
+      for (const el of [$mapControls, $map.querySelector(".leaflet-control-zoom")]) {
+        const k = el && el.getBoundingClientRect();
+        if (k && k.height && k.left < p.right && k.right > p.left && k.top > oben) {
+          unten = Math.min(unten, k.top - 6);
+        }
+      }
       const b = block.getBoundingClientRect();
-      let runter = Math.max(0, oben - popup.getBoundingClientRect().top);
+      let runter = Math.max(0, oben - p.top);
       runter = Math.min(runter, Math.max(unten - b.bottom, oben - b.top));
       if (Math.abs(runter) >= 1) map.panBy([0, -Math.round(runter)]);
-    }, true);
+    }
 
     // ---- Sheet-Mechanik (Filter, Feed, Liste – eine Implementierung) ------
     // Bewusst **nicht modal**: role="dialog" + aria-labelledby, aber kein
@@ -2959,20 +3206,55 @@
     $emptyReset.addEventListener("click", () => emptyAction($emptyReset.dataset.mode));
     $emptyOffen.addEventListener("click", () => emptyAction("offen"));
 
-    // Meldelink: Text in die Zwischenablage kopieren, dann OSM-Notiz öffnen.
-    // Kein preventDefault -> der Link öffnet den OSM-Editor wie gewohnt im neuen Tab.
-    // Bleibt komplett clientseitig; es wird nichts gespeichert oder gesendet.
+    // Ja/Nein in der Frage (A-9). Ein zweiter Tipp auf den markierten Knopf
+    // nimmt die Antwort zurück.
     document.addEventListener("click", (e) => {
-      const a = e.target.closest(".meld-copy");
+      const knopf = e.target.closest && e.target.closest(".frage-knopf");
+      const $frage = knopf && knopf.closest(".frage");
+      if (!$frage) return;
+      const an = knopf.getAttribute("aria-pressed") !== "true";
+      for (const k of $frage.querySelectorAll(`.frage-knopf[data-feld="${knopf.dataset.feld}"]`)) {
+        k.setAttribute("aria-pressed", String(an && k === knopf));
+      }
+      frageAktualisieren($frage);
+      insBild($frage);
+    });
+
+    // Text in die Zwischenablage kopieren, das OSM-Formular öffnet der Link
+    // selbst (kein preventDefault). Gilt für die Frage und die Meldezeile.
+    // Bleibt komplett clientseitig: Die Seite speichert und sendet nichts,
+    // auch nicht an OpenStreetMap (ADR-018).
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest(".notiz-kopieren");
       if (!a) return;
       const text = a.dataset.text || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
+      const $frage = a.closest(".frage");
+      const gescheitert = () => {
+        // Kein Dank: Es ist nichts in der Zwischenablage. Der Text steht
+        // darüber und ist mit einem Tipp ganz markierbar.
+        if (!a.isConnected || a.parentNode.querySelector(".kopier-fehler")) return;
+        a.insertAdjacentHTML("afterend", `<p class="kopier-fehler" role="alert">Kopieren hat ` +
+          `nicht geklappt – bitte den Text oben markieren und kopieren.</p>`);
+        if ($frage) insBild($frage);
+      };
+      const kopiert = () => {
+        if (!$frage) {
           a.textContent = "✔ kopiert – OSM öffnet …";
-        }).catch(() => {
-          // Fallback: Kopieren verweigert/nicht verfügbar – der Text steht
-          // sichtbar im Popup und kann von Hand markiert werden.
-        });
+          return;
+        }
+        notizVorbereitet.add($frage.dataset.place);
+        if (!a.isConnected) return;   // Popup inzwischen geschlossen
+        for (const z of $frage.querySelectorAll(":scope > .frage-zeile")) z.remove();
+        const $mehr = $frage.querySelector(".frage-mehr");
+        $mehr.innerHTML = `<p class="frage-dank" tabindex="-1">✔ Text kopiert – danke! ` +
+          `OpenStreetMap öffnet sich in einem neuen Tab: dort einfügen und absenden. ` +
+          `<span class="leise">${DANK_SPAETER}</span></p>`;
+        $mehr.firstChild.focus({ preventScroll: true });
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(kopiert, gescheitert);
+      } else {
+        gescheitert();
       }
     });
 

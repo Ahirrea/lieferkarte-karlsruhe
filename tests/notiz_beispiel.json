@@ -1,0 +1,7 @@
+{
+  "hinweis": "Schnittstelle zwischen Frontend und Scanner (A-9, ADR-018): notizText() in web/index.html muss für diese Antworten genau diesen Text bauen, match_notes() in scanner.py muss ihn diesem Restaurant zuordnen. Geprüft in tests/test_notizen.py und im Browser-Test.",
+  "placeId": "node/454975637",
+  "name": "Café Palaver",
+  "antworten": { "delivery": false, "takeaway": true },
+  "text": "Lieferkarte Karlsruhe – Hinweis eines Gastes: „Café Palaver“ (node/454975637) liefert nicht und bietet Abholung an. In OpenStreetMap fehlt das bisher. Bitte prüfen und delivery=no, takeaway=yes eintragen. Danke!"
+}

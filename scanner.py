@@ -23,7 +23,9 @@ Nur Standardbibliothek – keine externen Pakete nötig (wichtig für CI).
 
 import argparse
 import json
+import math
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -68,6 +70,20 @@ REQUEST_TIMEOUT_S = 120
 RETRY_SLEEP_S = 5.0     # Wartezeit bei 429/5xx vor erneutem Versuch
 MAX_RETRIES = 2
 
+# Offene OSM-Notizen (A-9, ADR-018): die zweite Abfrage je Scan, an die
+# OSM-API statt an Overpass. Gelesen wird nur; die Lieferkarte sendet nie.
+NOTES_ENDPOINT = os.environ.get(
+    "NOTES_ENDPOINT", "https://api.openstreetmap.org/api/0.6/notes/search.json"
+)
+NOTES_TIMEOUT_S = 60
+NOTES_LIMIT = 1000
+
+# Schnittstelle zum Frontend (``notizText()`` in web/index.html): Jede Notiz
+# aus der Lieferkarte beginnt so und nennt die OSM-Kennung in Klammern. Wer
+# eines von beiden ändert, erkennt ältere Notizen nicht mehr (ADR-018).
+NOTE_PREFIX = "Lieferkarte Karlsruhe –"
+NOTE_PLACE_RE = re.compile(r"\((node|way|relation)/([0-9]+)\)")
+
 # --------------------------------------------------------------------------
 # Datenbank
 # --------------------------------------------------------------------------
@@ -89,6 +105,7 @@ def init_db(conn):
             opening_hours   TEXT,             -- OSM-Tag opening_hours (Rohtext, NULL = nicht getaggt)
             cuisine         TEXT,             -- Küchenstil, normalisiert & ";"-getrennt (NULL = nicht getaggt)
             phone           TEXT,             -- OSM-Tags phone/contact:phone (Rohtext, NULL = nicht getaggt)
+            open_note_id    INTEGER,          -- Nummer einer offenen OSM-Notiz aus der Lieferkarte (NULL = keine)
             business_status TEXT,
             active          INTEGER NOT NULL DEFAULT 1,   -- 0 = als REMOVED markiert
             first_seen      TEXT NOT NULL,
@@ -124,6 +141,8 @@ def init_db(conn):
         conn.execute("ALTER TABLE restaurants ADD COLUMN cuisine TEXT")
     if "phone" not in cols:
         conn.execute("ALTER TABLE restaurants ADD COLUMN phone TEXT")
+    if "open_note_id" not in cols:
+        conn.execute("ALTER TABLE restaurants ADD COLUMN open_note_id INTEGER")
     conn.commit()
 
 
@@ -182,6 +201,134 @@ def fetch_overpass():
             raise
 
     raise RuntimeError(f"Overpass-Abfrage fehlgeschlagen: {last_error}")
+
+
+# --------------------------------------------------------------------------
+# Offene OSM-Notizen (A-9)
+# --------------------------------------------------------------------------
+
+
+def _notes_bbox():
+    """Rechteck um den Suchkreis als ``links,unten,rechts,oben``."""
+    dlat = SEARCH_RADIUS_M / 111_320
+    dlng = SEARCH_RADIUS_M / (111_320 * math.cos(math.radians(KARLSRUHE_LAT)))
+    return ",".join(f"{v:.4f}" for v in (
+        KARLSRUHE_LNG - dlng, KARLSRUHE_LAT - dlat,
+        KARLSRUHE_LNG + dlng, KARLSRUHE_LAT + dlat,
+    ))
+
+
+def fetch_notes():
+    """Holt die offenen Notizen im Raum Karlsruhe in EINEM Aufruf.
+
+    Gibt ``(features, api_calls)`` zurück. Wirft bei endgültigem Fehlschlag
+    oder bei einer Antwort ohne ``features`` eine Exception; der Aufrufer
+    lässt dann den Stand der Vorwoche stehen. Eine leere Liste ist dagegen
+    ein gültiges Ergebnis: Es gibt gerade keine offene Notiz.
+    """
+    params = urllib.parse.urlencode({
+        "q": "Lieferkarte Karlsruhe",
+        "closed": 0,              # nur offene
+        "bbox": _notes_bbox(),
+        "limit": NOTES_LIMIT,
+    })
+    url = f"{NOTES_ENDPOINT}?{params}"
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+
+    for attempt in range(MAX_RETRIES + 1):
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=NOTES_TIMEOUT_S) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
+                time.sleep(RETRY_SLEEP_S)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_SLEEP_S)
+                continue
+            raise
+
+    features = result.get("features") if isinstance(result, dict) else None
+    if not isinstance(features, list):
+        raise ValueError("Antwort ohne 'features'")
+    return features, 1
+
+
+def match_notes(features):
+    """Ordnet offene Notizen Restaurants zu: ``{place_id: Notiz-Nummer}``.
+
+    Es zählt nur der **erste** Kommentar, also der Meldetext: Er muss mit
+    ``NOTE_PREFIX`` beginnen und eine Kennung in Klammern tragen. Wer den Text
+    vor dem Absenden umgeschrieben hat, wird bewusst nicht erkannt: lieber
+    eine Frage zu viel als ein falscher Vermerk. Bei mehreren Notizen zu einem
+    Restaurant zählt die älteste (kleinste Nummer). Der Text selbst wird
+    nirgends gespeichert.
+    """
+    found = {}
+    for feature in features:
+        props = feature.get("properties") if isinstance(feature, dict) else None
+        if not isinstance(props, dict) or props.get("status", "open") != "open":
+            continue
+        note_id = props.get("id")
+        comments = props.get("comments")
+        if isinstance(note_id, bool) or not isinstance(note_id, int) or not comments:
+            continue
+        first = comments[0] if isinstance(comments[0], dict) else {}
+        text = (first.get("text") or "").strip()
+        if not text.startswith(NOTE_PREFIX):
+            continue
+        match = NOTE_PLACE_RE.search(text)
+        if not match:
+            continue
+        place_id = f"{match.group(1)}/{match.group(2)}"
+        if place_id not in found or note_id < found[place_id]:
+            found[place_id] = note_id
+    return found
+
+
+def apply_notes(conn, found):
+    """Setzt ``open_note_id`` für alle Restaurants neu; gibt die Anzahl zurück.
+
+    Nicht in ``changes`` (ADR-005): Ein Vermerk ist keine Neuigkeit über das
+    Restaurant, und eine neue Änderungsart brächte einen Einführungs-Stoß.
+    """
+    conn.execute("UPDATE restaurants SET open_note_id = NULL"
+                 " WHERE open_note_id IS NOT NULL")
+    count = 0
+    for place_id, note_id in found.items():
+        count += conn.execute(
+            "UPDATE restaurants SET open_note_id = ? WHERE place_id = ? AND active = 1",
+            (note_id, place_id),
+        ).rowcount
+    conn.commit()
+    return count
+
+
+def sync_notes(conn):
+    """Liest die offenen Notizen mit; gibt die Zahl der API-Aufrufe zurück.
+
+    Nachrangig (ADR-018): Scheitert die Abfrage, bleibt ``open_note_id``
+    unverändert und der Scan läuft normal zu Ende.
+    """
+    try:
+        features, api_calls = fetch_notes()
+        found = match_notes(features)
+    except Exception as exc:  # Netz, HTTP, kaputte Antwort
+        print(f"Notiz-Abfrage fehlgeschlagen: {exc}", file=sys.stderr)
+        print("  Vermerke „schon gemeldet“ bleiben auf dem Stand der Vorwoche.",
+              file=sys.stderr)
+        return 0
+    count = apply_notes(conn, found)
+    print(f"  Offene Notizen: {len(features)} in der Antwort, "
+          f"{count} einem Restaurant zugeordnet.")
+    if len(features) >= NOTES_LIMIT:
+        print(f"  Achtung: Die Antwort ist am Limit ({NOTES_LIMIT}), ältere "
+              f"Notizen können fehlen.", file=sys.stderr)
+    return api_calls
 
 
 def _osm_address(tags):
@@ -365,8 +512,9 @@ def sync_places(conn, places, mode, scan_ts):
         for pid, name in stale:
             # Die Nummer eines aus OSM verschwundenen Restaurants nicht
             # aufbewahren (A-7); kommt es zurück, füllt der Scan sie neu.
-            conn.execute("UPDATE restaurants SET active = 0, phone = NULL"
-                         " WHERE place_id = ?", (pid,))
+            # Dasselbe gilt für den Vermerk einer offenen Notiz (A-9).
+            conn.execute("UPDATE restaurants SET active = 0, phone = NULL,"
+                         " open_note_id = NULL WHERE place_id = ?", (pid,))
             log_change(conn, pid, "REMOVED", name, None, scan_ts)
 
     conn.commit()
@@ -418,6 +566,10 @@ def run_scan(mode):
             return 1
 
         count = sync_places(conn, places, mode, scan_ts)
+
+        # Zweite Abfrage: offene Notizen (A-9). Erst nach sync_places, und ihr
+        # Scheitern ändert weder die DB noch den Exit-Code.
+        api_calls += sync_notes(conn)
 
         conn.execute(
             "INSERT INTO scan_runs (started_at, mode, api_calls, places_found)"

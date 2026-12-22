@@ -277,7 +277,8 @@ def export():
         with_phone_tag = 0
         for r in conn.execute(
             "SELECT place_id, name, address, lat, lng, website, delivery, takeaway,"
-            " opening_hours, cuisine, phone, business_status, first_seen, last_seen"
+            " opening_hours, cuisine, phone, open_note_id, business_status,"
+            " first_seen, last_seen"
             " FROM restaurants WHERE active = 1 ORDER BY name COLLATE NOCASE"
         ):
             with_phone_tag += bool(r["phone"])
@@ -295,6 +296,9 @@ def export():
                 "cuisines": r["cuisine"].split(";") if r["cuisine"] else [],
                 # Wählbare Nummer oder null (nicht getaggt oder nicht eindeutig).
                 "phone": _phone_link(r["phone"]),
+                # Nummer einer offenen OSM-Notiz aus der Lieferkarte oder null
+                # (A-9). Nur die Nummer, nie der Text.
+                "openNote": r["open_note_id"],
                 "businessStatus": r["business_status"],
                 "firstSeen": r["first_seen"],
                 "lastSeen": r["last_seen"],
@@ -344,6 +348,9 @@ def export():
         print(f"Telefon: {with_phone_tag} getaggt, davon {len(usable)} "
               f"brauchbar, davon {sum(r['delivery'] is True for r in usable)} "
               f"Lieferdienste.")
+        print(f"Offene Notizen: bei "
+              f"{sum(r['openNote'] is not None for r in restaurants)} "
+              f"Restaurants vermerkt.")
         return 0
     finally:
         conn.close()
