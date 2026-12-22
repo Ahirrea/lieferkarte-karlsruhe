@@ -280,9 +280,8 @@ Meldet der Browser 20 s lang nichts (weggewischter Dialog), wird 📍 wieder bed
 Geprüft mit echtem Leaflet und simulierten Standorten: 277 Prüfungen, darunter die
 zehn Messpunkte bei 360, 390 und 1280 px, dazu Stichproben bei 320, 641, 800, 1000
 und 1181 px. Die bis zu drei nächsten Pins liegen überall frei, Attribution und
-Fußzeile auch. ~~**Unbestätigt:** echtes Handy.~~ Auf einem echten Handy von der
-Produktverantwortung am 2026-12-22 bestätigt; Gerät und Browser sind nicht
-festgehalten, iOS **und** Android sind also nicht beide belegt.
+Fußzeile auch. ~~**Unbestätigt:** echtes Handy.~~ Auf einem Android-Handy von der
+Produktverantwortung am 2026-12-22 bestätigt. **Auf dem iPhone ungetestet.**
 Screenshots am 2026-12-22 von der Produktverantwortung bestätigt.
 
 ## Umsetzungsschritte

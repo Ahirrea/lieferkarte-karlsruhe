@@ -1054,5 +1054,5 @@ liegt, und wählt den Zoom danach.
 
 **Geprüft am 2026-12-22:** 109 Tests, 277 Browser-Prüfungen mit echtem Leaflet
 (320 bis 1280 px) und simulierten Standorten. Screenshots und Handytest von der
-Produktverantwortung bestätigt; Gerät und Browser sind nicht festgehalten.
+Produktverantwortung bestätigt (Android; auf dem iPhone ungetestet).
 `CACHE_VERSION` → `v19`.
