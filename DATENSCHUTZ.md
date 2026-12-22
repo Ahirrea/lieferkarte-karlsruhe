@@ -88,15 +88,24 @@ keine Verantwortung übernommen.
 
 ## Fehler melden
 
-Falscher Liefer- oder Abholstatus? Im Popup jedes Restaurants gibt es
-**„⚑ Falsche Angabe melden"**. Ein Klick auf **„Text kopieren & OSM-Notiz
-öffnen"** legt einen fertigen Meldetext in die **Zwischenablage** (rein lokal
+Steht bei einem Restaurant nicht, ob es liefert oder Abholung anbietet, fragt
+das Popup danach: **„Liefert dieses Restaurant? Ja / Nein"**. Aus deiner Antwort
+baut die Seite einen kurzen Notiztext. Für falsche Angaben gibt es weiter unten
+**„⚑ Falsche Angabe melden"**. In beiden Fällen legt ein Klick auf **„Text
+kopieren & OSM-Notiz öffnen"** den Text in die **Zwischenablage** (rein lokal
 im Browser – die Lieferkarte speichert oder überträgt dabei nichts) und öffnet
-den Notiz-Editor von OpenStreetMap. Dort den Text einfügen und absenden – ein
-**OSM-Konto ist nicht nötig**. Die OSM-Community pflegt die Korrektur ein, und
-beim nächsten wöchentlichen Abgleich übernimmt die Lieferkarte sie automatisch.
+das Notiz-Formular von OpenStreetMap. Dort den Text einfügen und absenden – ein
+**OSM-Konto ist nicht nötig**. Ob du absendest, entscheidest du dort; die
+Lieferkarte erfährt es nicht und sendet selbst nie etwas an OpenStreetMap.
+Die OSM-Community prüft die Notiz und trägt die Angabe ein, und beim nächsten
+wöchentlichen Abgleich übernimmt die Lieferkarte sie automatisch.
 
-Der OSM-Notiz-Editor ist eine externe Seite der OpenStreetMap Foundation mit
+Notizen bei OpenStreetMap sind **öffentlich**. Der wöchentliche Abgleich liest
+die offenen Notizen im Raum Karlsruhe, die mit „Lieferkarte Karlsruhe –"
+beginnen, und merkt sich je Restaurant nur die **Nummer** der Notiz – keinen
+Text, keinen Absender. Das Popup zeigt dann „Schon gemeldet" statt der Frage.
+
+Das OSM-Notiz-Formular ist eine externe Seite der OpenStreetMap Foundation mit
 eigener [Datenschutzerklärung](https://wiki.openstreetmap.org/wiki/Privacy_Policy).
 Alternativ kannst du eine Angabe auch direkt in
 [OpenStreetMap](https://www.openstreetmap.org) korrigieren.

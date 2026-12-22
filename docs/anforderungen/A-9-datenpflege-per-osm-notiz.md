@@ -180,7 +180,8 @@ Die Bögen lagen der Produktverantwortung vor der Entscheidung vor.
    `--muted`). Kein neuer Farbwert.
 7. **Popup: Aktionen zuerst (A-10).** Die Frage steht hinter Knöpfen und
    Zustandszeile; der Weg von der Liste zur Website bleibt ein Tab (ADR-013).
-   Preis: 805 von 888 Popups werden 57 px höher.
+   Preis: 805 von 888 Popups werden ~~57~~ 61 px höher (beim Bauen gemessen:
+   309 statt 248 px bei 360 px Breite).
 8. **Die Community trägt die Arbeit.** Jede Notiz beschäftigt Freiwillige, und
    anonyme Notizen aus Apps sind dort umstritten (Recherche, Abschnitt 8).
    **Aufgelöst** durch vier Vorkehrungen: genauer Text mit Kennung und Tag statt
@@ -444,7 +445,11 @@ Oben in `#feedBody`, vor den Gruppen und auch über „keine Änderungen“:
 - Fokusrahmen wie bei `.popup-knopf` (2 px `--aktion`).
 - Kontraste ergeben sich aus vorhandenen Tokens (`--aktion` auf `--panel`,
   `--auf-farbe` auf `--aktion` 5,85:1, `--muted` 5,33:1); beim Bauen nachrechnen,
-  nicht übernehmen.
+  nicht übernehmen. **Nachgerechnet am 2026-12-22:** 5,85:1 stimmt für beide
+  Knopfzustände. `--muted` steht in der Frage aber auf `--bg`, nicht auf Weiß:
+  ~~5,33:1~~ **4,97:1** (Hinweis, Beschriftung, leiser Dank-Satz; über 4,5:1).
+  5,33:1 gilt für den Balken auf `--panel`. Link „Notiz ansehen“ in `--aktion`
+  auf `--bg`: 5,46:1.
 
 ### Testplan
 
@@ -505,39 +510,49 @@ und synthetische Daten)
 
 ## Definition of Done
 
-- [ ] Umgesetzt wie spezifiziert; Nicht-Umfang eingehalten.
-- [ ] `python3 -m unittest discover -s tests -v` grün, mit den neuen Fällen.
-- [ ] Frage, Notiztext und Zählungen (777 / 28 / 83) mit der dann aktuellen
+- [x] Umgesetzt wie spezifiziert; Nicht-Umfang eingehalten.
+- [x] `python3 -m unittest discover -s tests -v` grün, mit den neuen Fällen
+      (104 Tests, davon 24 neu in `tests/test_notizen.py`).
+- [x] Frage, Notiztext und Zählungen (777 / 28 / 83) mit der dann aktuellen
       `restaurants.json` nachgemessen; Abweichungen von dieser Datei sind hier
-      mit `~~…~~` und neuem Wert vermerkt.
-- [ ] Die Seite sendet beim Melden nichts: Im Netzwerkprotokoll von Playwright
+      mit `~~…~~` und neuem Wert vermerkt. *Alle Zählungen der Messtabelle
+      stimmen (Scan vom 20.12.2026); abgewichen sind nur zwei Maße, siehe
+      „Umgesetzt“.*
+- [x] Die Seite sendet beim Melden nichts: Im Netzwerkprotokoll von Playwright
       steht nach Ja → „Text kopieren“ keine Anfrage der Seite an
       `openstreetmap.org` außer dem geöffneten Tab.
-- [ ] `delivery === null` / `takeaway === null` bleiben „unbekannt“, auch im
+- [x] `delivery === null` / `takeaway === null` bleiben „unbekannt“, auch im
       Dank-Zustand und bei „schon gemeldet“.
-- [ ] Kein Farbwert außerhalb von `:root`; Dank, „schon gemeldet“ und Balken ohne
+- [x] Kein Farbwert außerhalb von `:root`; Dank, „schon gemeldet“ und Balken ohne
       `--zustand-*`.
-- [ ] Bei 360 × 640 und 360 × 740 liegen „Text kopieren“ und der Hinweis
-      vollständig frei (vier Ecken per `elementFromPoint`); der Popup-Kopf bleibt
-      unter der Bedienzeile sichtbar.
-- [ ] Ja/Nein haben mindestens 44 × 44 px Trefferfläche.
-- [ ] Scheitert das Kopieren, steht der Fehlersatz da und kein Dank.
-- [ ] Eine gescheiterte Notiz-Abfrage ändert weder den Exit-Code noch
+- [x] Bei 360 × 640 und 360 × 740 liegen „Text kopieren“ und der Hinweis
+      vollständig frei (vier Ecken per `elementFromPoint`)~~; der Popup-Kopf bleibt
+      unter der Bedienzeile sichtbar~~. *Die zweite Hälfte gilt bei 360 × 740 und
+      am Desktop, bei 360 × 640 nicht: Vom Namen bis zum Hinweis sind es 460 px,
+      frei sind 409 px (Bedienzeile endet bei 68, Kartenknöpfe beginnen bei 483).
+      Der Name rutscht dort 51 px unter die Bedienzeile. Entscheidung der
+      Produktverantwortung vom 2026-12-22: so lassen, Knopf und Hinweis haben
+      Vorrang, der Name steht im Notiztext.*
+- [x] Ja/Nein haben mindestens 44 × 44 px Trefferfläche (52 × 44 px).
+- [x] Scheitert das Kopieren, steht der Fehlersatz da und kein Dank.
+- [x] Eine gescheiterte Notiz-Abfrage ändert weder den Exit-Code noch
       `open_note_id` (Test).
-- [ ] Alle Zahlen im Fortschrittskasten sind gerechnet; im HTML steht keine.
-- [ ] `CACHE_VERSION` in `web/sw.js` hochgezählt.
-- [ ] „© OpenStreetMap-Mitwirkende“ unverändert sichtbar; keine Cookies, kein
+- [x] Alle Zahlen im Fortschrittskasten sind gerechnet; im HTML steht keine.
+- [x] `CACHE_VERSION` in `web/sw.js` hochgezählt (`v18`).
+- [x] „© OpenStreetMap-Mitwirkende“ unverändert sichtbar; keine Cookies, kein
       Tracking, kein `localStorage` dazugekommen.
-- [ ] Screenshots mit echtem Leaflet (Handy und Desktop) von der
-      Produktverantwortung abgenommen, **bevor** die Doku nachgezogen wird.
+- [x] Screenshots mit echtem Leaflet (Handy und Desktop) von der
+      Produktverantwortung abgenommen, **bevor** die Doku nachgezogen wird
+      (2026-12-22).
 - [ ] Die Produktverantwortung hat das OSM-Formular einmal von Hand geöffnet
       (Marker sitzt auf dem Restaurant, Einfügen klappt), **ohne abzusenden**.
 - [ ] Die Produktverantwortung hat den Meldeweg im Karlsruher OSM-Forum
       angekündigt (Präfix, Textmuster, Ansprechweg). **Vorher geht A-9 nicht
       live.**
 - [ ] Doku nachgezogen (Liste oben), ADR-018 `akzeptiert` an beiden Stellen,
-      Status in der Übersicht 🏁.
-- [ ] Offen benannt, bis der erste Scan mit Notiz-Abfrage gelaufen ist: „noch
+      Status in der Übersicht 🏁. *Doku und ADR-018 sind erledigt; der Status
+      bleibt 🚧, bis die beiden Zeilen darüber abgehakt sind.*
+- [x] Offen benannt, bis der erste Scan mit Notiz-Abfrage gelaufen ist: „noch
       nicht mit echten Notizen bestätigt“.
 
 ## Umsetzungsschritte
@@ -555,3 +570,71 @@ und synthetische Daten)
    UMGESETZT, CLAUDE.md, Backlog, ADR-018.
 8. Ankündigung im Karlsruher OSM-Forum durch die Produktverantwortung, dann
    Livegang.
+
+## Umgesetzt am 2026-12-22
+
+Gebaut auf dem Branch `claude/a-9-osm-notiz`, **nicht live**: `main` bleibt
+unberührt, bis die zwei offenen Zeilen der Definition of Done erledigt sind.
+
+**Von der Umsetzung festgelegt**
+
+- **Enge bei 360 × 640.** Die Spezifikation ließ offen, ob die gemessene
+  Oberkante der Kartenknöpfe genügt oder der Block niedriger werden muss. Die
+  Messung: Die Oberkante genügt für Knopf und Hinweis, nicht für den Namen (siehe
+  Definition of Done). Zwei Wege, den Block zu kürzen, lagen der
+  Produktverantwortung vor und wurden verworfen: Beschriftung streichen und Text
+  verkleinern (spart rund 45 px, reicht nicht ganz und liest sich schlechter);
+  den Notiztext einklappen (spart rund 95 px, aber man sähe nicht sofort, was
+  öffentlich wird).
+- **Trefferfläche.** Der Knopf ist 52 × 44 px groß, gezeichnet werden 36 px
+  Höhe. So bleiben zwei Fragezeilen bei je 44 px.
+- **„Schon gemeldet“ gilt für jede Lieferkarte-Notiz** zum Restaurant, auch für
+  eine aus der Meldezeile „Falsche Angabe melden“: Beide tragen Präfix und
+  Kennung. Gezeigt wird der Vermerk nur dort, wo sonst die Frage stünde.
+- **Meldezeile ohne eingetragene Werte** (609 Restaurants): Der Text lautet dann
+  „… mögliche falsche Angabe bei „Name“ (Kennung). Nach meiner Kenntnis stimmt
+  hier etwas nicht – bitte prüfen und korrigieren. Danke!“
+- **Die älteste Notiz** ist die mit der kleinsten Nummer; ein Vermerk wird nur
+  bei aktiven Restaurants gesetzt.
+- **Die Warnung bei 1000 Notizen** steht im Log des Scanners, nicht in der
+  Abdeckungszeile des Exports: Nur der Scanner kennt die Größe der Antwort.
+- **`web/restaurants.json` ist unverändert.** Das Feld `openNote` kommt mit dem
+  ersten Scan nach dem Merge; bis dahin fehlt es und gilt als `null`. Die DB ist
+  migriert (`open_note_id`). *Folge:* Läuft vor dem Merge ein Wochenscan auf
+  `main`, kollidiert die Binärdatei `data/restaurants.db`; dann die Fassung von
+  `main` nehmen, der Scanner migriert sie selbst.
+
+**Abweichungen von den Zahlen dieser Datei**
+
+| Stelle | Spezifikation | gemessen |
+|---|---|---|
+| Popup am Handy, zugeklappt | 304 px (+57) | **309 px** (+61) |
+| Popup nach „Ja“ | 542 px | **546 px** |
+| Frageblock nach „Ja“ | 289 px | 290 px (bestätigt) |
+| `--muted` in der Frage | 5,33:1 | **4,97:1** (steht auf `--bg`) |
+
+**Geprüft**
+
+- Pipeline: 104 Tests grün. Neu: Zuordnung (Präfix, Kennung, späterer
+  Kommentar, zwei Notizen), Abfrage (ein `GET`, `User-Agent`, `closed=0`,
+  Wiederholung bei 429), gescheiterte und kaputte Antwort lassen alles stehen,
+  leere Antwort leert, `REMOVED` leert, `--light` liest mit, nichts in
+  `changes`, Export mit `openNote`.
+- Browser: 113 Prüfungen mit **echtem Leaflet 1.9.4 und echten Kacheln** an der
+  unveränderten Seite, je 360 × 640, 360 × 740 und 1280 × 800. Zählung
+  777 / 28 / 83 über alle 888 Popups, acht Antwort-Kombinationen, der gemeinsame
+  Beispieltext aus `tests/notiz_beispiel.json`, Zwischenablage (Erfolg,
+  abgelehnt, nicht vorhanden), Tab-Folge Website → Zustandszeile → Ja → Nein,
+  Sortiersperre der Liste, vier Ecken von Knopf, Hinweis und Fehlersatz,
+  Netzwerkprotokoll. Der `L`-Stub war dafür nicht nötig.
+- Screenshots aller acht Zustände in drei Größen, abgenommen vor dieser Doku.
+
+**Nicht geprüft, weil aus der Web-Session gesperrt**
+
+- das OSM-Formular: ob der Marker mit `?lat=&lon=` auf dem Restaurant sitzt und
+  wie sich das Einfügen am Handy anfühlt;
+- die echte Notiz-Abfrage. Antwortformat und Volltextsuche sind aus dem
+  Quellcode der OSM-Website abgeleitet. **Noch nicht mit echten Notizen
+  bestätigt**, bis der erste Wochenscan nach dem Merge gelaufen ist.
+
+Es wurde keine Notiz abgesendet, auch keine Testnotiz.

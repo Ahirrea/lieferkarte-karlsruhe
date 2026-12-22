@@ -65,6 +65,32 @@ werden Name, Adresse (`addr:*`), Koordinaten, `website`/`contact:website`,
 `opening_hours` (Rohtext), `cuisine` (Küchenstil) und `phone`/`contact:phone`
 (Telefon, Rohtext) übernommen.
 
+### Offene OSM-Notizen (A-9, ADR-018)
+
+Nach `sync_places()` stellt der Scan eine **zweite Abfrage**, an die OSM-API
+statt an Overpass (`fetch_notes()`, in beiden Modi):
+
+```
+GET https://api.openstreetmap.org/api/0.6/notes/search.json
+    ?q=Lieferkarte Karlsruhe&closed=0&bbox=<Rechteck um den Suchkreis>&limit=1000
+```
+
+| Schritt | Regel |
+|---|---|
+| `match_notes()` | Es zählt nur der **erste** Kommentar. Er muss mit `NOTE_PREFIX` („Lieferkarte Karlsruhe –") beginnen und eine Kennung `(node\|way\|relation/<Zahl>)` tragen. Mehrere Notizen zu einem Restaurant: die kleinste Nummer |
+| `apply_notes()` | setzt `restaurants.open_note_id` für alle neu: Treffer bei aktiven Restaurants eintragen, alles andere `NULL`. Eine leere Antwort ist gültig |
+| `sync_notes()` | fängt jeden Fehler ab (Netz, 429/5xx nach zwei Wiederholungen, kein JSON, keine `features`): Meldung auf stderr, `open_note_id` bleibt **unverändert**, der Exit-Code hängt nur an Overpass |
+
+Gespeichert wird nur die Nummer, nie ein Notiztext. Kein Eintrag in `changes`
+(ADR-005), `REMOVED` leert die Spalte, `scan_runs.api_calls` zählt die Abfrage
+mit (2 statt 1). `export.py` gibt `"openNote": <Nummer>` oder `null` aus und
+nennt im Log nur die Anzahl. Der Endpunkt lässt sich über `NOTES_ENDPOINT`
+überschreiben. Der Scanner **liest nur**; es gibt keinen Code, der eine Notiz
+anlegt.
+
+Präfix und Kennung sind die Schnittstelle zu `notizText()` im Frontend. Der
+gemeinsame Beispieltext liegt in `tests/notiz_beispiel.json`.
+
 **`cuisine` wird normalisiert** (`_osm_cuisine()`): OSM erlaubt mehrere Werte in
 einem Tag und beliebige Schreibweise (`pizza;italian`, `Pizza; Kebab`,
 `burger, american`, `Ice Cream`). In der Spalte `cuisine` steht daraus eine
@@ -410,7 +436,7 @@ geöffnet" 130 → 102 ms, leeres `render()` samt Ausweg 1,1 ms.
 ### Popup (A-10)
 
 `popupHtml(r)` ist die einzige Quelle für Karte, Liste und Feed. Reihenfolge: Name,
-Adresse, `aktionenHtml()`, `zeitHtml()`, `faktenHtml()`, Küche, Meldung.
+Adresse, `aktionenHtml()`, `zeitHtml()`, `faktenHtml()`, `frageHtml()` (A-9), Küche, Meldung.
 
 | Baustein | Was er tut |
 |---|---|
@@ -418,7 +444,10 @@ Adresse, `aktionenHtml()`, `zeitHtml()`, `faktenHtml()`, Küche, Meldung.
 | `zeitHtml(r)` | `<details class="popup-zeit">`: Badge plus „bis …" bzw. „Öffnet wieder …", darin die Wochentabelle. Nicht auswertbare Zeiten stehen offen als `.popup-hours` da |
 | `faktenHtml(r)` | Badges ja/nein und Betriebsstatus, dann **ein** `.badge-unknown` für alle Lücken |
 | `popupMasse()` | `maxWidth`/`minWidth` aus der Kartenbreite; wird **beim Öffnen** gesetzt, weil Leaflet den Inhalt vor den Maßen abfragt |
-| `toggle`-Listener auf `#map` | schiebt die Karte per `panBy()` nach, wenn Aufgeklapptes unter die Bedienzeile wüchse. Nie `popup.update()`: das baut den Inhalt neu und klappt wieder zu |
+| `frageHtml(r)` | A-9: „Liefert dieses Restaurant?" (bzw. „Kann man hier abholen?", wenn nur Abholung fehlt) mit Ja/Nein. Stattdessen „Schon gemeldet" bei `r.openNote`, „Notiz vorbereitet" bei einem Eintrag in `notizVorbereitet` (ein `Set` im Speicher). Keine Frage, wenn beides bekannt ist oder ein Betriebsstatus gesetzt ist |
+| `frageAktualisieren()` | liest die Antworten aus `aria-pressed`, schreibt den Text aus `notizText(r, antworten)` neu und klappt zu, wenn keine Antwort mehr steht |
+| Klick auf `.notiz-kopieren` | Frage und Meldezeile: `navigator.clipboard.writeText()`, der Link öffnet das OSM-Formular selbst (`osmNoteUrl()`, mit `?lat=&lon=` für den Marker). Erfolg in der Frage → Dank-Zustand; Fehlschlag → `.kopier-fehler`, kein Dank. **Kein `fetch` an OpenStreetMap** (ADR-018, per Test gesichert) |
+| `insBild(block)` | schiebt die Karte per `panBy()` nach, wenn Aufgeklapptes unter die Bedienzeile wüchse; aufgerufen vom `toggle`-Listener auf `#map` und nach jeder Antwort. Unten zählt die **gemessene** Oberkante von `#mapControls` und der Zoom-Knöpfe, sofern sie das Popup waagerecht überlappen. Nie `popup.update()`: das baut den Inhalt neu und klappt wieder zu |
 
 Regeln für Links und Absätze im Popup brauchen `.leaflet-container` bzw. `.meld` davor, sonst
 gewinnen `.leaflet-container a` (Leaflet-Blau) und `.leaflet-popup-content p` (17 px Rand).
@@ -672,7 +701,8 @@ Overpass liefert alle Tags eines Objekts kostenlos mit – zusätzliche Felder
 kosten nichts extra. Nützliche OSM-Tags:
 
 Bereits übernommen: `delivery`, `takeaway`, `opening_hours`, `cuisine`, `phone`
-(siehe „Overpass-Abfrage" oben). Weitere Kandidaten:
+(siehe „Overpass-Abfrage" oben). `open_note_id` kommt nicht aus Overpass,
+sondern aus der Notiz-Abfrage. Weitere Kandidaten:
 
 - `wheelchair`: Rollstuhl-Zugänglichkeit (`yes`/`limited`/`no`)
 - `outdoor_seating`: Außenbereich (`yes`/`no`)

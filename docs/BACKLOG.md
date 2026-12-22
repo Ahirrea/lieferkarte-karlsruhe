@@ -435,12 +435,15 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
   `aria-label`. **Offen bleiben** die Emoji in den Filter-Chips (🚴 🥡 🕒), im
   `h1` (🍽️), im Install-Knopf (📲) und in den Popups (🍽️ ⚑ 🟢 🔴) — dort
   stecken sie mitten im sichtbaren Text und brauchen je einen eigenen `<span>`.
-- [ ] **P3 – Kopier-Feedback im Fehlerfall.** Schlägt
+- [x] **P3 – Kopier-Feedback im Fehlerfall.** Schlägt
   `navigator.clipboard.writeText()` fehl, ändert sich am Melde-Link nichts, der
   OSM-Tab öffnet aber trotzdem – dann „Text bitte von Hand markieren" zeigen.
   *Seit dem 2026-12-22 Teil von
   [A-9](./anforderungen/A-9-datenpflege-per-osm-notiz.md) (Randfälle); wird dort
-  miterledigt und hier abgehakt.*
+  miterledigt und hier abgehakt.* **Erledigt am 2026-12-22 mit A-9:** Unter dem
+  Knopf steht „Kopieren hat nicht geklappt – bitte den Text oben markieren und
+  kopieren", in der Frage und in der Meldezeile; der Text ist mit einem Tipp
+  ganz markierbar.
 - [x] **P3 – Fokus-Verwaltung im Feed-Panel.** Beim Öffnen wandert der Fokus
   nicht in das Panel (Escape schließt immerhin schon).
   **Erledigt mit [A-3](./anforderungen/A-3-header-umbau.md)** (2026-07-26):

@@ -46,8 +46,11 @@ Es gibt außerdem zwei App-Verknüpfungen (langes Tippen auf das Icon):
 
 ## Fehler melden? Restaurant fehlt?
 
+**Du weißt, ob ein Restaurant liefert oder Abholung anbietet?**
+→ Steht das noch nicht in den Daten, fragt das Popup danach: „Liefert dieses Restaurant? Ja / Nein". Die Seite baut daraus einen Notiztext, kopiert ihn und öffnet das Notiz-Formular von OpenStreetMap; dort einfügen und absenden, ohne Konto. Freiwillige tragen die Angabe ein, der nächste Wochenscan übernimmt sie.
+
 **Fehler auf der Karte (falsche Adresse, Lieferstatus stimmt nicht):**
-→ [GitHub Issue öffnen](../../issues/new)
+→ Im Popup „⚑ Falsche Angabe melden" (derselbe Weg über eine OSM-Notiz) oder ein [GitHub Issue öffnen](../../issues/new)
 
 **Restaurant sollte hier sein, aber fehlt:**
 → Wenn es in OpenStreetMap eingetragen ist (mit `amenity=restaurant`/`fast_food`), wird es beim nächsten wöchentlichen Scan erfasst (normalerweise sonntags).
@@ -210,8 +213,14 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
-- [ ] **Größere UX-Umbauten** als Anforderungen: A-9 (Datenlücken per
-  OSM-Notiz melden; seit dem 2026-12-22 verfeinert, noch nicht gebaut) und seit
+- [ ] **Datenpflege per OSM-Notiz** – das Popup fragt „Liefert dieses
+  Restaurant? Ja / Nein", baut daraus eine genaue Notiz und öffnet das
+  OSM-Formular; die Seite sendet nie selbst, der Wochenscan liest die offenen
+  Notizen mit („schon gemeldet"). Gebaut am 2026-12-22, **noch nicht live**:
+  Vorher wird der Meldeweg im Karlsruher OSM-Forum angekündigt
+  ([`docs/anforderungen/A-9`](docs/anforderungen/A-9-datenpflege-per-osm-notiz.md),
+  [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
+- [ ] **Größere UX-Umbauten** als Anforderungen: seit
   dem Review vom 2026-12-20 weitere Ideen
   (A-12 bis A-14, A-16 bis A-21) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).

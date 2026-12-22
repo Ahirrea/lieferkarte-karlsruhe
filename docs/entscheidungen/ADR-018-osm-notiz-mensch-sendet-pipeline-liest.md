@@ -1,6 +1,6 @@
 # ADR-018: OSM-Notizen — der Mensch sendet, die Pipeline liest mit
 
-**Status:** vorgeschlagen
+**Status:** akzeptiert
 **Datum:** 2026-12-22
 
 ## Kontext

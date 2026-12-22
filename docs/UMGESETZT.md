@@ -982,3 +982,47 @@ abgenommen. `CACHE_VERSION` → `v17`.
 
 **Nicht mit echten Daten bestätigt:** wie echte Telefonnummern im Knopf aussehen. Sie
 kommen erst mit dem nächsten Scan (geplant 27.12.2026).
+
+## Datenpflege per OSM-Notiz 🚧 *gebaut, noch nicht live*
+
+**Was:** Steht bei einem Restaurant nicht, ob es liefert, fragt das Popup unter dem
+Kennzeichen: „Liefert dieses Restaurant? Ja / Nein", danach freiwillig „Und
+Abholung?". Aus den Antworten wird ein Notiztext mit OSM-Kennung und Tag. Ein
+Knopf kopiert ihn und öffnet das Notiz-Formular von OpenStreetMap mit dem Marker
+auf dem Restaurant. Der Wochenscan liest die offenen Notizen mit; trägt eine die
+Kennung eines Restaurants, steht dort „Schon gemeldet" statt der Frage. Oben im
+Panel „Diese Woche neu" zeigt ein Kasten, bei wie vielen Restaurants die
+Lieferung bekannt ist. Ausgearbeitet in
+[A-9](./anforderungen/A-9-datenpflege-per-osm-notiz.md); P3 „Kopier-Feedback im
+Fehlerfall" ist damit erledigt.
+
+**Warum so:** Die Seite sendet nie selbst
+([ADR-018](./entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
+So bleibt „die Lieferkarte überträgt nichts" wörtlich wahr, ein Fehl-Tipp erzeugt
+keine öffentliche Notiz, und die Bremse des OSM-Formulars für anonyme Notizen
+greift. Der Preis: Am Handy bleibt Einfügen in ein fremdes Formular mühsam. Dank,
+„schon gemeldet" und der Balken sind neutral grau, weil Grün „liefert" hieße
+(ADR-009), und keine Antwort ändert einen Zustand: „unbekannt" bleibt, bis das Tag
+in OpenStreetMap steht.
+
+**Der Haken:** Nach „Ja" ist die Frage 290 px hoch. Bei 360 × 640 sind es vom Namen
+bis zum Hinweis 460 px, frei sind 409 px. Vorrang haben Knopf und Hinweis; der
+Name rutscht dort 51 px unter die Bedienzeile (Entscheidung der
+Produktverantwortung vom 2026-12-22, der Name steht im Notiztext). Dafür misst das
+Nachschieben jetzt die Oberkante der Kartenknöpfe, statt feste 60 px anzunehmen.
+
+**Geprüft am 2026-12-22:** 104 Pipeline-Tests, darunter gescheiterte und leere
+Notiz-Abfrage. 113 Browser-Prüfungen mit echtem Leaflet und echten Kacheln bei
+360 × 640, 360 × 740 und 1280 × 800: Zählung 777 / 28 / 83 über alle 888 Popups,
+acht Antwort-Kombinationen, Zwischenablage, Kopierfehler, Tab-Folge, und im
+Netzwerkprotokoll geht nur der geöffnete Tab an `openstreetmap.org`. Screenshots
+vor dieser Doku abgenommen. `CACHE_VERSION` → `v18`.
+
+**Nicht bestätigt:** das OSM-Formular selbst (Marker mit `?lat=&lon=`, Einfügen am
+Handy) und die echte Notiz-Abfrage, beides aus der Web-Session gesperrt. Dass die
+Volltextsuche den Präfix findet, ist aus dem Quellcode der OSM-Website abgeleitet;
+der Scanner filtert deshalb zusätzlich selbst. **Es wurde keine Notiz abgesendet.**
+
+**Noch offen, bevor es live geht:** Die Produktverantwortung öffnet das
+OSM-Formular einmal von Hand, ohne abzusenden, und kündigt den Meldeweg im
+Karlsruher OSM-Forum an ([Backlog](./BACKLOG.md), „Ohne Code – Community").
