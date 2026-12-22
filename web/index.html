@@ -322,12 +322,79 @@
     }
     .popup-name { font-weight: 600; font-size: 1rem; margin-bottom: 0.15rem; }
     .popup-addr { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.4rem; }
-    .popup-cuisine { font-size: 0.82rem; color: var(--text); margin-bottom: 0.4rem; }
+    /* Aktionen zuerst (A-10): Website gefüllt, Anrufen umrandet; steht nur
+       eines da, ist es gefüllt und füllt die Zeile. Die Selektoren tragen
+       `.leaflet-container`, weil Leaflets `.leaflet-container a` (0,1,1) jedem
+       Link sonst sein eigenes Blau gibt (F2). */
+    .popup-aktionen { display: flex; gap: 0.5rem; margin: 0.55rem 0 0.3rem; }
+    .leaflet-container .popup-knopf {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.3rem 0.5rem;
+      border: 1px solid var(--aktion);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--aktion);
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: center;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .leaflet-container .popup-knopf:hover { background: var(--aktion-schwach); }
+    .leaflet-container .popup-knopf.haupt { background: var(--aktion); color: var(--auf-farbe); }
+    .leaflet-container .popup-knopf.haupt:hover { background: var(--aktion-hover); }
+    .popup-knopf small {
+      font-size: 0.76rem;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Die Zustandszeile ist selbst der Aufklapper für die Wochentabelle. */
+    .popup-zeit { font-size: 0.82rem; line-height: 1.35; }
+    .popup-zeit > summary {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      cursor: pointer;
+      list-style: none;
+    }
+    .popup-zeit > summary::-webkit-details-marker { display: none; }
+    .popup-zeit > summary::after {
+      content: "";
+      flex: 0 0 auto;
+      width: 0.45rem;
+      height: 0.45rem;
+      margin-right: 0.3rem;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: translateY(-25%) rotate(45deg);
+    }
+    .popup-zeit[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
+    .popup-zeit > .hours-grid { margin-bottom: 0.5rem; }
+    .popup-fakten { display: flex; flex-wrap: wrap; gap: 0.25rem 0.3rem; margin: 0.1rem 0 0.35rem; }
+    .popup-fakten .badge { margin-right: 0; }
+    .popup-cuisine { font-size: 0.82rem; color: var(--text); }
+    .leaflet-container .popup-knopf:focus-visible,
+    .leaflet-container .popup-link:focus-visible,
+    .popup-zeit > summary:focus-visible,
+    .meld summary:focus-visible {
+      outline: 2px solid var(--aktion);
+      outline-offset: 2px;
+    }
     .popup-cuisine .label { color: var(--muted); }
     .popup-hours {
       font-size: 0.82rem;
       color: var(--text);
-      margin-top: 0.45rem;
+      margin: 0.45rem 0;
       line-height: 1.35;
     }
     .popup-hours .label { color: var(--muted); display: block; margin-bottom: 0.25rem; }
@@ -337,8 +404,14 @@
       grid-template-columns: auto 1fr;
       column-gap: 0.6rem;
       row-gap: 0.15rem;
+      /* Platz für die negativen Ränder von „heute", sonst ragt das Band über
+         den Popup-Inhalt hinaus. */
+      padding: 0 0.3rem;
     }
-    .hours-grid .day { color: var(--muted); white-space: nowrap; }
+    /* Umbruch nur zwischen Tagen bzw. Zeiten, nie in „Mo–Fr" oder
+       „17:00–23:00"; ganz ohne Umbruch ragten lange Tageslisten hinaus. */
+    .hours-grid .spanne, .hours-grid .heute-wort { white-space: nowrap; }
+    .hours-grid .day { color: var(--muted); }
     .hours-grid .time { font-variant-numeric: tabular-nums; }
     .hours-grid .time.closed { color: var(--zustand-nein); }
     /* „Heute": Wort und Fettdruck tragen die Markierung, die Fläche hilft nur
@@ -355,7 +428,7 @@
       border-radius: 0 3px 3px 0;
       padding-right: 0.3rem; margin-right: -0.3rem;
     }
-    .popup-wieder { font-size: 0.8rem; color: var(--text); margin-top: 0.3rem; }
+    .popup-wieder { display: block; margin-top: 0.15rem; }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -383,23 +456,30 @@
       padding: calc(0.1rem - 1px) calc(0.4rem - 1px);
       color: var(--zustand-unbekannt);
     }
-    .popup-link {
+    .leaflet-container .popup-link {
       display: inline-block;
       margin-top: 0.4rem;
       color: var(--aktion);
       font-weight: 600;
       text-decoration: none;
     }
-    .popup-link:hover { text-decoration: underline; }
-    .meld { margin-top: 0.5rem; }
+    .leaflet-container .popup-link:hover { text-decoration: underline; }
+    /* Nebenaktion: klein und grau ans Ende (R11). 32 px statt 44 px ist
+       Absicht – sie soll den Knöpfen oben nichts streitig machen. */
+    .meld { margin-top: 0.15rem; }
     .meld summary {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
       cursor: pointer;
-      color: var(--aktion);
-      font-size: 0.8rem;
-      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.75rem;
+      list-style: none;
     }
+    .meld summary::-webkit-details-marker { display: none; }
     .meld-body { margin-top: 0.4rem; }
-    .meld-text {
+    /* `.meld` davor, sonst gewinnt `.leaflet-popup-content p` mit 17 px Rand. */
+    .meld .meld-text {
       font-size: 0.8rem;
       color: var(--text);
       background: var(--bg);
@@ -1209,6 +1289,18 @@
       autoPanPaddingTopLeft: [12, 80],
       autoPanPaddingBottomRight: [12, 60],
     };
+    // Wie breit der Inhalt werden darf, hängt an der Karte (A-10): `maxWidth`
+    // meint nur den Inhalt, dazu kommen Leaflets Ränder. Mit festen 320 px war
+    // das Popup 367 px breit und auf einem 360-px-Handy samt ✕ abgeschnitten.
+    // Die Mindestbreite hält Platz für die Wochentabelle, denn Leaflet misst
+    // nur einmal beim Öffnen – da ist sie noch zugeklappt.
+    const POPUP_RAND = 48;
+    function popupMasse() {
+      const platz = map.getSize().x - POPUP_OPTS.autoPanPaddingTopLeft[0] -
+        POPUP_OPTS.autoPanPaddingBottomRight[0] - POPUP_RAND;
+      const maxWidth = Math.max(160, Math.min(POPUP_OPTS.maxWidth, platz));
+      return { maxWidth, minWidth: Math.min(289, maxWidth) };
+    }
 
     // Fußzeile und Bedienzeile werden *gemessen*, nicht geschätzt: bei großer
     // Schrift oder 200 % Zoom werden beide zweizeilig. Daran hängen die
@@ -1405,9 +1497,13 @@
       const rows = regeln.map(([tage, zeiten], i) => {
         const time = germanizeTimes(zeiten);
         const h = heute.has(i) ? " heute" : "";
-        return `<span class="day${h}">${esc(germanizeDays(tage))}` +
-          (h ? `<span class="heute-wort"> · heute</span>` : "") + `</span>` +
-          `<span class="time${time.closed ? " closed" : ""}${h}">${esc(time.text)}</span>`;
+        const tageHtml = esc(germanizeDays(tage)).split(", ")
+          .map(t => `<span class="spanne">${t}</span>`).join(", ");
+        return `<span class="day${h}">${tageHtml}` +
+          (h ? ` <span class="heute-wort">· heute</span>` : "") + `</span>` +
+          `<span class="time${time.closed ? " closed" : ""}${h}">` +
+          esc(time.text).replace(/\d{1,2}:\d{2}–\d{1,2}:\d{2}/g, '<span class="spanne">$&</span>') +
+          `</span>`;
       });
       // Unerwartetes Format (z. B. Freitext „nach Vereinbarung", nur Uhrzeit):
       // lieber den Rohtext zeigen als nichts – mit leichter Kosmetik (dt. Kürzel,
@@ -1754,6 +1850,32 @@
       return naechsteOeffnungen([r], at, [1])[0];
     }
 
+    // „offen bis …" (A-10), das Gegenstück zu wiederOffen(): das früheste
+    // Intervallende, an dem openStateAt() nicht mehr „offen" sagt. Schließt ein
+    // Intervall nahtlos ans nächste an (11:00–24:00, am Folgetag ab 00:00),
+    // zählt das als durchgehend. Kein zweiter Parser: gelesen werden nur die
+    // Intervalle aus parseOpeningHours(), ausgewertet wird mit openStateAt().
+    // -> { delta, at } | { immer: true } | null (nicht sicher offen oder nicht
+    //    im Normalbetrieb).
+    function offenBis(r, at) {
+      if (r.businessStatus && r.businessStatus !== "OPERATIONAL") return null;
+      const p = r.openingHours ? parseOpeningHoursCached(r.openingHours) : null;
+      if (!at.day || openStateAt(p, at) !== true) return null;
+      if (p.immer) return { immer: true };
+      const enden = new Set();
+      for (let t = -1; t <= 7; t++) { // ab gestern: die Nacht gehört zum Vortag
+        for (const { s, e } of p.byDay[zeitPlus(at, t * 1440).day] || []) {
+          const delta = t * 1440 + (e > s ? e : e + 1440) - at.minutes;
+          if (delta > 0) enden.add(delta);
+        }
+      }
+      for (const delta of [...enden].sort((a, b) => a - b)) {
+        const z = zeitPlus(at, delta);
+        if (openStateAt(p, z) !== true) return { delta, at: z };
+      }
+      return { immer: true };
+    }
+
     // Baut einen fertigen Meldetext für eine OSM-Notiz.
     // Nennt den aktuell getaggten Ist-Wert, damit die Notiz sofort brauchbar ist.
     function meldeText(r) {
@@ -1777,63 +1899,93 @@
       return `https://www.openstreetmap.org/note/new#map=19/${r.lat}/${r.lng}&layers=N`;
     }
 
-    function popupHtml(r) {
-      let html = `<div class="popup-name">${esc(r.name)}</div>`;
-      html += `<div class="popup-addr">${esc(r.address)}</div>`;
-      const cuisines = cuisinesOf(r);
-      if (cuisines.length) {
-        html += `<div class="popup-cuisine"><span class="label">🍽️ Küche:</span> ` +
-                `${esc(cuisines.map(cuisineLabel).join(", "))}</div>`;
+    // Die Knopfzeile (A-10). Ohne Website und Nummer entfällt sie ganz.
+    // „und bestellen" steht nur, wo Lieferung oder Abholung eingetragen ist
+    // (F7a). Die Nummer steht immer ausgeschrieben da: Am Desktop öffnet `tel:`
+    // oft nichts (A-7).
+    function aktionenHtml(r) {
+      const tel = r.phone && r.phone.tel;
+      let html = "";
+      if (r.website) {
+        const bestellen = r.delivery === true || r.takeaway === true;
+        html += `<a class="popup-knopf haupt" href="${esc(r.website)}" target="_blank" rel="noopener">` +
+          `<span>Zur Website <span aria-hidden="true">→</span></span>` +
+          (bestellen ? ` <small>und bestellen</small>` : "") + `</a>`;
       }
-      // Lieferung und Abholung sind drei Zustände, nicht zwei: ja / nein /
-      // unbekannt. Die meisten Restaurants (Dez. 2026: 88 %) sind in OSM nicht getaggt – das als
-      // „nein" darzustellen wäre schlicht falsch (A-1).
-      if (r.delivery === true) {
-        html += `<span class="badge badge-yes">✔ Lieferservice</span>`;
-      } else if (r.delivery === false) {
-        html += `<span class="badge badge-no">kein Lieferservice</span>`;
+      if (tel) {
+        html += `<a class="popup-knopf${r.website ? "" : " haupt"}" href="tel:${esc(tel)}">` +
+          `<span><span aria-hidden="true">📞</span> Anrufen</span> ` +
+          `<small>${esc(r.phone.text || tel)}</small></a>`;
+      }
+      return html && `<div class="popup-aktionen">${html}</div>`;
+    }
+
+    // „Jetzt geöffnet bis …" / „Jetzt geschlossen, öffnet wieder …", zum
+    // Aufklappen der Wochentabelle. Sind die Zeiten nicht eindeutig auswertbar,
+    // gibt es bewusst kein Badge – dann steht der Text offen da, statt hinter
+    // einer Zeile zu verschwinden, die nichts sagt.
+    function zeitHtml(r) {
+      // Ein Zeitpunkt für Badge, „bis", „öffnet wieder" und „heute" – sonst
+      // könnte ein Popup, das genau um Mitternacht gebaut wird, sich selbst
+      // widersprechen.
+      const at = berlinNow();
+      const tabelle = r.openingHours ? formatOpeningHours(r.openingHours, at) : "";
+      if (!tabelle) return "";
+      const open = openStateNow(r.openingHours, at);
+      let zeile;
+      if (open === true) {
+        const bis = offenBis(r, at);
+        zeile = `<span class="badge badge-yes">🟢 Jetzt geöffnet</span>` +
+          (!bis ? "" : bis.immer ? "rund um die Uhr" : `bis ${uhrzeit(bis.at.minutes)}`);
+      } else if (open === false) {
+        // Eigene Zeile statt im Badge (Entscheidung der Produktverantwortung
+        // vom 2026-12-21): das Badge bleibt kurz, der Satz bricht nicht um.
+        const z = wiederOffen(r, at);
+        zeile = `<span class="badge badge-no">🔴 Jetzt geschlossen</span>` +
+          (z ? `<span class="popup-wieder">Öffnet wieder ${amTag(z.at)}um ${uhrzeit(z.at.minutes)}</span>` : "");
       } else {
-        html += `<span class="badge badge-unknown">Lieferung unbekannt</span>`;
+        return `<div class="popup-hours"><span class="label">🕒 Öffnungszeiten:</span>${tabelle}</div>`;
       }
-      if (r.takeaway === true) {
-        html += `<span class="badge badge-yes">🥡 Abholung</span>`;
-      } else if (r.takeaway === false) {
-        html += `<span class="badge badge-no">keine Abholung</span>`;
-      } else {
-        html += `<span class="badge badge-unknown">Abholung unbekannt</span>`;
-      }
+      return `<details class="popup-zeit"><summary><span>${zeile}</span></summary>${tabelle}</details>`;
+    }
+
+    // Lieferung und Abholung sind drei Zustände, nicht zwei: ja / nein /
+    // unbekannt. Die meisten Restaurants (Dez. 2026: 88 %) sind in OSM nicht
+    // getaggt – das als „nein" darzustellen wäre schlicht falsch (A-1). Weil
+    // meist beides unbekannt ist, teilen sich die Lücken **ein** Badge hinter
+    // dem, was wir wissen (A-10); das Wort bleibt immer stehen (ADR-007).
+    function faktenHtml(r) {
+      let html = "";
+      const unbekannt = [];
+      if (r.delivery === true) html += `<span class="badge badge-yes">✔ Lieferservice</span>`;
+      else if (r.delivery === false) html += `<span class="badge badge-no">kein Lieferservice</span>`;
+      else unbekannt.push("Lieferung");
+      if (r.takeaway === true) html += `<span class="badge badge-yes">🥡 Abholung</span>`;
+      else if (r.takeaway === false) html += `<span class="badge badge-no">keine Abholung</span>`;
+      else unbekannt.push("Abholung");
       if (r.businessStatus && r.businessStatus !== "OPERATIONAL") {
         const label = r.businessStatus === "CLOSED_TEMPORARILY"
           ? "vorübergehend geschlossen" : "dauerhaft geschlossen";
         html += `<span class="badge badge-status">${label}</span>`;
       }
-      // „Jetzt geöffnet"-Badge nur, wenn die Öffnungszeiten eindeutig auswertbar
-      // sind (true/false). Bei unbekannt (null) bewusst kein Badge.
-      // Ein Zeitpunkt für Badge, „öffnet wieder" und „heute" – sonst könnte
-      // ein Popup, das genau um Mitternacht gebaut wird, sich selbst
-      // widersprechen.
-      const at = berlinNow();
-      const open = r.openingHours ? openStateNow(r.openingHours, at) : null;
-      if (open === true) {
-        html += `<span class="badge badge-yes">🟢 Jetzt geöffnet</span>`;
-      } else if (open === false) {
-        html += `<span class="badge badge-no">🔴 Jetzt geschlossen</span>`;
-        // Eigene Zeile statt im Badge (Entscheidung der Produktverantwortung
-        // vom 2026-12-21): das Badge bleibt kurz, der Satz bricht nicht um.
-        const z = wiederOffen(r, at);
-        if (z) html += `<div class="popup-wieder">Öffnet wieder ${amTag(z.at)}um ${uhrzeit(z.at.minutes)}</div>`;
+      if (unbekannt.length) {
+        html += `<span class="badge badge-unknown">${unbekannt.join(" und ")} unbekannt</span>`;
       }
-      const hours = r.openingHours ? formatOpeningHours(r.openingHours, at) : "";
-      if (hours) {
-        html += `<div class="popup-hours"><span class="label">🕒 Öffnungszeiten:</span>${hours}</div>`;
-      }
-      if (r.website) {
-        html += `<br><a class="popup-link" href="${esc(r.website)}" target="_blank" rel="noopener">Zur Website &amp; bestellen →</a>`;
-      }
-      // Die Nummer steht immer ausgeschrieben da: Am Desktop öffnet `tel:` oft
-      // nichts. Ohne eindeutige Nummer (export.py) entfällt die Zeile (A-7).
-      if (r.phone && r.phone.tel) {
-        html += `<br><a class="popup-link" href="tel:${esc(r.phone.tel)}">📞 Anrufen: ${esc(r.phone.text || r.phone.tel)}</a>`;
+      return `<div class="popup-fakten">${html}</div>`;
+    }
+
+    // Reihenfolge nach A-10: wer das Popup öffnet, will handeln – also erst
+    // Name und Knöpfe, dann der Zustand, dann der Rest. Die Knöpfe vor der
+    // aufklappbaren Zeile halten außerdem den Weg aus der Ergebnisliste bei
+    // einem Tab (ADR-013).
+    function popupHtml(r) {
+      let html = `<div class="popup-name">${esc(r.name)}</div>`;
+      if (r.address) html += `<div class="popup-addr">${esc(r.address)}</div>`;
+      html += aktionenHtml(r) + zeitHtml(r) + faktenHtml(r);
+      const cuisines = cuisinesOf(r);
+      if (cuisines.length) {
+        html += `<div class="popup-cuisine"><span class="label">🍽️ Küche:</span> ` +
+                `${esc(cuisines.map(cuisineLabel).join(", "))}</div>`;
       }
 
       // Meldemöglichkeit: immer anzeigen. Der Text kann per URL nicht in die
@@ -1970,7 +2122,7 @@
         : `<div class="popup-name">${esc(item.name)}</div>` +
           `<div class="popup-addr">${esc(item.address || "")}</div>` +
           `<span class="badge badge-status">nicht mehr in OpenStreetMap gelistet</span>`;
-      const popup = L.popup(POPUP_OPTS).setLatLng([lat, lng]).setContent(html).openOn(map);
+      const popup = L.popup({ ...POPUP_OPTS, ...popupMasse() }).setLatLng([lat, lng]).setContent(html).openOn(map);
       if (herkunft === "liste") {
         // Auf schmalen Displays verdeckt das Sheet die Karte – zu, ohne den
         // Fokus an den Auslöser zurückzugeben: er gehört jetzt ins Popup.
@@ -2009,6 +2161,25 @@
         if (zeile && zeile.getClientRects().length) zeile.focus({ preventScroll: true });
       });
     }
+
+    // Aufgeklapptes ins Bild holen (A-10): Leaflet verankert Popups unten, die
+    // Wochentabelle und der Meldetext schieben den Inhalt also nach **oben**,
+    // unter die Bedienzeile. Leaflets eigenes Nachschieben läuft nur beim
+    // Öffnen, und popup.update() baute den Inhalt neu – alles wäre wieder zu.
+    // Ist das Popup höher als der Platz, zählt der aufgeklappte Teil.
+    // `toggle` steigt nicht auf, deshalb die Capture-Phase.
+    $map.addEventListener("toggle", (e) => {
+      const block = e.target;
+      const popup = block.open && block.closest(".leaflet-popup-content-wrapper");
+      if (!popup) return;
+      const karte = $map.getBoundingClientRect();
+      const oben = karte.top + POPUP_OPTS.autoPanPaddingTopLeft[1];
+      const unten = karte.bottom - POPUP_OPTS.autoPanPaddingBottomRight[1];
+      const b = block.getBoundingClientRect();
+      let runter = Math.max(0, oben - popup.getBoundingClientRect().top);
+      runter = Math.min(runter, Math.max(unten - b.bottom, oben - b.top));
+      if (Math.abs(runter) >= 1) map.panBy([0, -Math.round(runter)]);
+    }, true);
 
     // ---- Sheet-Mechanik (Filter, Feed, Liste – eine Implementierung) ------
     // Bewusst **nicht modal**: role="dialog" + aria-labelledby, aber kein
@@ -2323,7 +2494,12 @@
         // der teuerste Teil von render(). Leaflet akzeptiert eine Funktion und
         // ruft sie erst beim Öffnen auf.
         L.marker([r.lat, r.lng], { keyboard: false, alt: "" })
-          .bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
+          .bindPopup(marker => {
+            // Leaflet fragt den Inhalt vor den Maßen ab – so gelten die Maße
+            // der Karte beim Öffnen, nicht die von render().
+            Object.assign(marker.getPopup().options, popupMasse());
+            return popupHtml(r);
+          }, POPUP_OPTS).addTo(layer);
         treffer.push(r);
       }
       const shown = treffer.length;
@@ -2482,7 +2658,12 @@
     // Eigene Bewegung der Karte hebt die Sperre auf (Ziehen, Rad, Tasten,
     // Zoom-Knöpfe – alles beginnt mit einem dieser Ereignisse im Container).
     for (const typ of ["pointerdown", "wheel", "keydown"]) {
-      $map.addEventListener(typ, () => { listeSortierSperre = false; }, { passive: true });
+      $map.addEventListener(typ, (e) => {
+        // Bedienung **im** Popup bewegt die Karte nicht. Ohne die Ausnahme
+        // sortierte das Nachschieben beim Aufklappen die Liste neu (A-10).
+        if (e.target.closest && e.target.closest(".leaflet-popup")) return;
+        listeSortierSperre = false;
+      }, { passive: true });
     }
     $listeLeerKnopf.addEventListener("click", () => emptyAction($emptyReset.dataset.mode));
     $listeLeerOffen.addEventListener("click", () => emptyAction("offen"));
