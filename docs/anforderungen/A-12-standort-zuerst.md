@@ -258,16 +258,16 @@ Playwright mit **echtem Leaflet** bei 320, 360, 390, 641, 800 und 1280 px:
 
 ## Definition of Done
 
-- [ ] Knopf erscheint und schrumpft nach den Regeln oben, in beiden Pfaden.
-- [ ] Kein Orten ohne Tippen (außer `?nearby=1` wie heute).
-- [ ] An allen zehn Messpunkten liegen die bis zu drei nächsten Treffer in 5 km frei im Bild.
-- [ ] Alle fünf Fälle der Texttabelle, kein `alert()` mehr für den Standort.
-- [ ] Kein Text verspricht eine Lieferung bis zur Position.
-- [ ] Attribution und Fußzeile bei allen Testbreiten frei, auch bei 641 px.
-- [ ] Bedienzeile drei Elemente, `FILTER_DEFAULTS` und Pins unverändert.
-- [ ] Nichts gespeichert, Position in keiner Anfrage und keiner URL.
-- [ ] `python3 -m unittest discover -s tests -v` grün, `CACHE_VERSION` erhöht.
-- [ ] Screenshots von der Produktverantwortung bestätigt, Doku nachgezogen.
+- [x] Knopf erscheint und schrumpft nach den Regeln oben, in beiden Pfaden.
+- [x] Kein Orten ohne Tippen (außer `?nearby=1` wie heute).
+- [x] An allen zehn Messpunkten liegen die bis zu drei nächsten Treffer in 5 km frei im Bild.
+- [x] Alle fünf Fälle der Texttabelle, kein `alert()` mehr für den Standort.
+- [x] Kein Text verspricht eine Lieferung bis zur Position.
+- [x] Attribution und Fußzeile bei allen Testbreiten frei, auch bei 641 px.
+- [x] Bedienzeile drei Elemente, `FILTER_DEFAULTS` und Pins unverändert.
+- [x] Nichts gespeichert, Position in keiner Anfrage und keiner URL.
+- [x] `python3 -m unittest discover -s tests -v` grün, `CACHE_VERSION` erhöht.
+- [x] Screenshots von der Produktverantwortung bestätigt, Doku nachgezogen.
 
 ## Umsetzung (2026-12-22)
 
@@ -280,10 +280,10 @@ Meldet der Browser 20 s lang nichts (weggewischter Dialog), wird 📍 wieder bed
 Geprüft mit echtem Leaflet und simulierten Standorten: 277 Prüfungen, darunter die
 zehn Messpunkte bei 360, 390 und 1280 px, dazu Stichproben bei 320, 641, 800, 1000
 und 1181 px. Die bis zu drei nächsten Pins liegen überall frei, Attribution und
-Fußzeile auch. **Unbestätigt:** echtes Handy (Erlaubnisdialog auf iOS und Android,
-Ziehen mit dem Finger, zwei Finger).
+Fußzeile auch. ~~**Unbestätigt:** echtes Handy.~~ Auf einem echten Handy von der
+Produktverantwortung am 2026-12-22 bestätigt; Gerät und Browser sind nicht
+festgehalten, iOS **und** Android sind also nicht beide belegt.
 Screenshots am 2026-12-22 von der Produktverantwortung bestätigt.
-Die Häkchen oben und der Eintrag in `UMGESETZT.md` folgen nach der Bestätigung.
 
 ## Umsetzungsschritte
 

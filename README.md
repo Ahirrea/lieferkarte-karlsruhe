@@ -208,6 +208,11 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   direkt unter Name und Adresse, darunter „Jetzt geöffnet bis 23:00 Uhr" zum
   Aufklappen der Wochentabelle. Das Popup passt jetzt auch auf schmale Handys
   ([`docs/anforderungen/A-10`](docs/anforderungen/A-10-popup-aktionen-zuerst.md)).
+- [x] **Standort zuerst** – beim Öffnen ein großer Knopf „Zeig mir, was in
+  meiner Nähe liefert"; danach liegen die nächsten Treffer im Bild, und eine
+  kurze Karte nennt Anzahl, Umkreis und das nächste Restaurant. Der Standort
+  bleibt im Browser
+  ([`docs/anforderungen/A-12`](docs/anforderungen/A-12-standort-zuerst.md)).
 
 **Offen:**
 
@@ -221,9 +226,8 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   ([`docs/anforderungen/A-9`](docs/anforderungen/A-9-datenpflege-per-osm-notiz.md),
   [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
 - [ ] **Größere UX-Umbauten** als Anforderungen: seit
-  dem Review vom 2026-12-20 gebaut, Test auf einem echten Handy steht aus: „Standort zuerst"
-  ([`docs/anforderungen/A-12`](docs/anforderungen/A-12-standort-zuerst.md)),
-  dazu weitere Ideen (A-13, A-14, A-16 bis A-21) — siehe
+  dem Review vom 2026-12-20 weitere Ideen
+  (A-13, A-14, A-16 bis A-21) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

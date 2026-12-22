@@ -1031,3 +1031,28 @@ Produktverantwortung am 2026-12-22 von Hand geprüft.
 Meldeweg im Karlsruher OSM-Forum an ([Backlog](./BACKLOG.md), „Ohne Code –
 Community"). Danach: Schalter auf `true`, Test mitziehen, `CACHE_VERSION`
 hochzählen.
+
+## Standort zuerst ✅
+
+**Was:** 📍 ist beim Öffnen ein großer Knopf „Zeig mir, was in meiner Nähe
+liefert". Nach dem Tippen liegen der Standort und die bis zu drei nächsten Treffer
+frei im Bild, und eine kurze Ergebniskarte nennt Anzahl, Umkreis und das nächste
+Restaurant. Die Liste zählt ab dem Standort, bis man die Karte selbst bewegt.
+Ausgearbeitet in [A-12](./anforderungen/A-12-standort-zuerst.md).
+
+**Warum so:** „Beim ersten Öffnen" lässt sich ohne Speicherung nicht erkennen.
+Deshalb ist der Knopf bei jedem Öffnen groß und wird durch die erste eigene
+Handlung klein. Eine Begrüßungskarte hätte man bei jedem Besuch wegtippen müssen.
+„In der Nähe" endet bei 5 km: An zehn Messpunkten in Karlsruhe lieferte dort
+zwischen 11 und 22 Uhr immer jemand, bei 3 km war Neureut 21 % der Zeit leer.
+
+**Der Haken:** Liefergebiete stehen nicht in den Daten. Die Texte nennen deshalb
+nur Entfernungen und sagen dazu, dass nur das Restaurant weiß, ob es bis zu einem
+liefert. Der frühere feste Zoom 14 zeigte am Stadtrand eine leere Karte, obwohl
+5 Restaurants in 5 km lieferten; `ausschnitt()` misst jetzt, was über der Karte
+liegt, und wählt den Zoom danach.
+
+**Geprüft am 2026-12-22:** 109 Tests, 277 Browser-Prüfungen mit echtem Leaflet
+(320 bis 1280 px) und simulierten Standorten. Screenshots und Handytest von der
+Produktverantwortung bestätigt; Gerät und Browser sind nicht festgehalten.
+`CACHE_VERSION` → `v19`.

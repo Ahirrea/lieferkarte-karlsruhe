@@ -469,6 +469,7 @@ Zeilen. Eine zweite Auswertung würde auseinanderlaufen — die Falle aus
 | `setListePanel()` | Desktop-Umschalter; ruft `measureChrome()` und `map.invalidateSize()` — Leaflet merkt Breitenänderungen ohne `window.resize` nicht |
 | `--liste-b` | gemessene Panelbreite (0 im schmalen Pfad oder bei geschlossenem Panel); `#mapControls` und `#feed` rücken darum nach links |
 | `listeSortierSperre` | nach einem Zeilenklick sortiert `moveend` nicht neu; aufgehoben durch `pointerdown`/`wheel`/`keydown` im Kartencontainer (nicht im Popup, A-10), einen Filterwechsel oder „In meiner Nähe" |
+| `listeAbOrt` | nach 📍 zählt die Entfernung ab dem eigenen Standort (`meinOrt`) statt ab der Kartenmitte; aufgehoben durch `karteVonHand()` (A-12) |
 | `focusPlace(id, "liste")` | Karte auf Zoom 17, Popup, schließt das Sheet (schmal), `fokusInsPopup()` setzt den Fokus in den Popup-Inhalt und beim Schließen zurück auf die Zeile |
 | `#listeHinweis` | erscheint ab 301 Treffern, Zahl und Radius gerechnet; der Radius wird **abgerundet**, damit „weiter als …" wahr bleibt |
 
