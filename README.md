@@ -210,9 +210,10 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
-- [ ] **Größere UX-Umbauten** als Anforderungen: A-9 und seit dem Review vom
-  2026-12-20 weitere Ideen
-  (A-12 bis A-14, A-16 bis A-20) — siehe
+- [ ] **Größere UX-Umbauten** als Anforderungen: A-9 (Datenlücken per
+  OSM-Notiz melden; seit dem 2026-12-22 verfeinert, noch nicht gebaut) und seit
+  dem Review vom 2026-12-20 weitere Ideen
+  (A-12 bis A-14, A-16 bis A-21) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

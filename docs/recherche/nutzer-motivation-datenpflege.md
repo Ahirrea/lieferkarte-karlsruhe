@@ -423,3 +423,29 @@ Projektfakt, siehe [TECHNICAL.md](../TECHNICAL.md)).
    keine — das relativiert jeden Kanal außer der anonymen Notiz und wäre bei
    einer Verfeinerung als Annahme explizit zu machen (messen lässt es sich
    ohne Tracking nicht).
+
+## Nachtrag vom 2026-12-22 (Verfeinerung A-9)
+
+Bei der Verfeinerung zu
+[A-9](../anforderungen/A-9-datenpflege-per-osm-notiz.md) wurde der Quellcode
+der OSM-Website gelesen (`openstreetmap/openstreetmap-website`, Zweig `master`).
+Das beantwortet zwei der offenen Fragen; der Text oben bleibt unverändert.
+
+- **Zu Frage 1 (CORS und Regeln der Notes-API):** Technisch ist ein anonymes
+  `POST /api/0.6/notes` aus einer fremden Web-App möglich: `config/initializers/cors.rb`
+  erlaubt für `/api/*` jede Herkunft. **(P)** Ob es erwünscht ist, bleibt
+  ungeprüft (Wiki und Forum waren nicht erreichbar). Die Produktverantwortung
+  hat direktes Absenden am 2026-12-22 verworfen
+  ([ADR-018](../entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
+- **Zu Frage 2 (Vorbefüllung):** `note/new` nimmt keinen Text an. Das Formular
+  liest nur `lat` und `lon` für den Marker
+  (`app/assets/javascripts/index_modules/new_note.js`). **(P)**
+- **Neu, zu Befund 8:** Die OSM-Website zählt anonyme Notizen inzwischen je
+  Browser in einem Cookie (14 Tage). Ab 5 erscheint eine Aufforderung, sich
+  anzumelden, ab 10 wird das Formular ausgeblendet
+  (`app/helpers/note_helper.rb`, `new_note.js`). **(P)** Die API kennt diese
+  Grenze nicht. Dazu kommen zeitweilige Moderationszonen, in denen anonyme
+  Notizen abgelehnt werden (`app/controllers/api/notes_controller.rb`). **(P)**
+- **Weiter offen:** der Wortlaut des OSM-Wikis zu Notizen aus Apps (laut
+  Websuche rät es von automatisch erzeugten Notizen ab, **S**), die Zahl offener
+  Notizen in Karlsruhe und die Lizenz der Notiztexte.

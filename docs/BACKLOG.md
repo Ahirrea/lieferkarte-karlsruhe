@@ -438,6 +438,9 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
 - [ ] **P3 – Kopier-Feedback im Fehlerfall.** Schlägt
   `navigator.clipboard.writeText()` fehl, ändert sich am Melde-Link nichts, der
   OSM-Tab öffnet aber trotzdem – dann „Text bitte von Hand markieren" zeigen.
+  *Seit dem 2026-12-22 Teil von
+  [A-9](./anforderungen/A-9-datenpflege-per-osm-notiz.md) (Randfälle); wird dort
+  miterledigt und hier abgehakt.*
 - [x] **P3 – Fokus-Verwaltung im Feed-Panel.** Beim Öffnen wandert der Fokus
   nicht in das Panel (Escape schließt immerhin schon).
   **Erledigt mit [A-3](./anforderungen/A-3-header-umbau.md)** (2026-07-26):
@@ -531,6 +534,22 @@ aktuelle Kompromiss nicht mehr reicht (eine davon inzwischen 🗑 verworfen):
 - [ ] **Küchenstil-Synonyme gruppieren** (`sushi` unter `japanese`, `doner` unter
   `kebab`). Wäre Interpretation der OSM-Daten; erst sinnvoll, wenn die
   Auswahlliste zu lang wirkt.
+
+## Ohne Code – Community
+
+Aufgaben der Produktverantwortung, die niemand programmieren kann. Abgetrennt
+aus [A-9](./anforderungen/A-9-datenpflege-per-osm-notiz.md) am 2026-12-22.
+
+- [ ] **Meldeweg im Karlsruher OSM-Forum ankündigen** – *Bedingung für den
+  Livegang von A-9.* Inhalt: was die Lieferkarte ist, dass Notizen mit
+  „Lieferkarte Karlsruhe –“ beginnen und die OSM-Kennung samt gewünschtem Tag
+  nennen, dass ein Mensch jede Notiz selbst im OSM-Formular absendet, und wohin
+  man sich wenden kann, wenn die Notizen stören. Rückmeldungen von dort können
+  Textmuster oder Umfang von A-9 noch ändern.
+- [ ] **Mapping-Abend mit der Karlsruher OSM-Community.** Gemeinsam Liefer- und
+  Abhol-Tags nachtragen, etwa entlang der Liste „Lieferung unbekannt, Website
+  vorhanden“ (448 von 777 am 2026-12-22). Kein Termin, keine Voraussetzung für
+  A-9.
 
 ---
 
