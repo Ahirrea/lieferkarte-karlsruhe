@@ -227,7 +227,7 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
 - [ ] **Größere UX-Umbauten** als Anforderungen: seit
   dem Review vom 2026-12-20 weitere Ideen
-  (A-13, A-14, A-16 bis A-21) — siehe
+  (A-14, A-16 bis A-21); fertig ausgearbeitet ist A-13 (Stadtteil als Startpunkt) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

@@ -135,7 +135,8 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   Diese Aufgabe betrifft nur den Text: ein Platzhalter, der ganz sichtbar ist
   und nichts verspricht, was die Suche nicht hält (z. B. „Name oder Straße");
   das `aria-label` aus R4 mitziehen. Die eigentliche Lösung, Stadtteile, steht
-  als Idee A-13 in [`anforderungen/README.md`](./anforderungen/README.md).
+  als [A-13](./anforderungen/A-13-stadtteil-als-startpunkt.md) bereit; wird A-13
+  gebaut, ist F5 miterledigt.
 - [ ] **R14 – `alert()` für Geolocation-Fehler ersetzen.** `locateMe()` nutzt
   zwei `alert()` (`web/index.html:899` und `:912`); der Banner-Mechanismus
   (`showBanner`) existiert bereits.
