@@ -282,6 +282,7 @@ zehn Messpunkte bei 360, 390 und 1280 px, dazu Stichproben bei 320, 641, 800, 10
 und 1181 px. Die bis zu drei nächsten Pins liegen überall frei, Attribution und
 Fußzeile auch. **Unbestätigt:** echtes Handy (Erlaubnisdialog auf iOS und Android,
 Ziehen mit dem Finger, zwei Finger).
+Screenshots am 2026-12-22 von der Produktverantwortung bestätigt.
 Die Häkchen oben und der Eintrag in `UMGESETZT.md` folgen nach der Bestätigung.
 
 ## Umsetzungsschritte
