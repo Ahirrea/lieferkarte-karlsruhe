@@ -13,7 +13,8 @@ oder verarbeitet.
 
 ## Geolocation ("In meiner Nähe")
 
-Wenn du den Browser-Button "In meiner Nähe" nutzt:
+Wenn du den Knopf 📍 nutzt („In meiner Nähe" oder „Zeig mir, was in meiner
+Nähe liefert"):
 
 - Deine Position wird **nur lokal im Browser** verwendet.
 - Sie wird **nicht** an einen Server übertragen.

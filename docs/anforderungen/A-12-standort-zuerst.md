@@ -174,7 +174,9 @@ bestehenden ADR um.
    höchstens Zoom 15. Liegt keiner in 5 km, zählt der nächste.
 3. Der Standort-Punkt bleibt `L.circleMarker`; sein Popup öffnet nur auf Antippen.
 4. Die Ergebniskarte nennt den kleinsten Umkreis aus 1, 2, 3, 5 km mit mindestens
-   drei Treffern, sonst 5 km.
+   drei Treffern, ~~sonst 5 km~~ sonst den kleinsten, der alle Treffer in 5 km
+   enthält (beim Bau korrigiert: ein einziger Treffer in 170 m hieß sonst
+   „höchstens 5 km entfernt“).
 
 ### Texte
 
@@ -207,7 +209,7 @@ bestehenden ADR um.
 
 | Fall | Verhalten |
 |---|---|
-| Standort weit weg (nächster Treffer > 25 km) | Karte bleibt bei Karlsruhe, Überschrift „Du bist gerade weit weg von Karlsruhe“, keine Ergebniszahlen |
+| Standort weit weg (~~nächster Treffer~~ nächstes erfasstes Restaurant > 25 km, damit es auch nachts und mit Filter stimmt) | Karte bleibt bei Karlsruhe, Überschrift „Du bist gerade weit weg von Karlsruhe“, keine Ergebniszahlen |
 | `?nearby=1` (App-Verknüpfung) | ortet wie heute sofort, aber die Auswertung wartet, bis die Daten da sind |
 | Daten nicht ladbar | Knopf bleibt klein, 📍 zentriert nur die Karte |
 | Restaurant ohne Koordinaten | steht nicht in `listeTreffer`, zählt nicht |
@@ -225,7 +227,8 @@ Keine Änderung. Die Position lebt in einer Variablen bis zum Neuladen.
 - Der zugängliche Name des Knopfs enthält in beiden Größen den sichtbaren Text.
 - Nach dem Tippen wandert der Fokus auf die Überschrift der Ergebniskarte
   (`tabindex="-1"`); beim Schließen zurück auf `#nearMe`.
-- „Standort wird gesucht …“ und Fehler werden über `role="status"` vorgelesen.
+- „Standort wird gesucht …“ wird über `role="status"` vorgelesen, ~~Fehler
+  ebenso~~ Fehler über den Fokus auf der Überschrift (sonst doppelt).
 - `prefers-reduced-motion`: Größenwechsel ohne Animation.
 
 ### Testplan
@@ -265,6 +268,21 @@ Playwright mit **echtem Leaflet** bei 320, 360, 390, 641, 800 und 1280 px:
 - [ ] Nichts gespeichert, Position in keiner Anfrage und keiner URL.
 - [ ] `python3 -m unittest discover -s tests -v` grün, `CACHE_VERSION` erhöht.
 - [ ] Screenshots von der Produktverantwortung bestätigt, Doku nachgezogen.
+
+## Umsetzung (2026-12-22)
+
+Gebaut in `web/index.html`: `knopfGross()`/`knopfKlein()`, `locateMe()`,
+`ortAuswerten()`, `naheAuswerten()`, `ausschnitt()`, `karteVonHand()`. `ausschnitt()`
+misst, was über der Karte liegt, und nimmt den größten Zoom, bei dem die Ziele frei
+liegen. Zwischen 641 und 1180 px steht die Ergebniskarte über den Kartenknöpfen.
+Meldet der Browser 20 s lang nichts (weggewischter Dialog), wird 📍 wieder bedienbar.
+
+Geprüft mit echtem Leaflet und simulierten Standorten: 277 Prüfungen, darunter die
+zehn Messpunkte bei 360, 390 und 1280 px, dazu Stichproben bei 320, 641, 800, 1000
+und 1181 px. Die bis zu drei nächsten Pins liegen überall frei, Attribution und
+Fußzeile auch. **Unbestätigt:** echtes Handy (Erlaubnisdialog auf iOS und Android,
+Ziehen mit dem Finger, zwei Finger).
+Die Häkchen oben und der Eintrag in `UMGESETZT.md` folgen nach der Bestätigung.
 
 ## Umsetzungsschritte
 

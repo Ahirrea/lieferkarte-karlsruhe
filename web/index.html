@@ -868,6 +868,109 @@
       background: var(--muted);
     }
 
+    /* ---- Standort zuerst (A-12) ----
+       Derselbe Knopf in zwei Größen: beim Öffnen groß und beschriftet, nach
+       der ersten eigenen Handlung wieder der kleine 📍. Kein zweiter Knopf,
+       und die Bedienzeile bleibt bei drei Elementen (ADR-008). */
+    #mapControls.gross #nearMe {
+      min-height: 48px;
+      padding: 0.35rem 1rem;
+      background: var(--aktion);
+      border-color: var(--aktion);
+      color: var(--auf-farbe);
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    #mapControls.gross #nearMe:hover { background: var(--aktion-hover); }
+    #mapControls.gross #nearMe .btn-text { display: inline; }
+    /* Die Ergebniskarte ist wie jedes Overlay ein Geschwister von #map. Sie
+       steht auf neutraler Fläche: Grün hieße hier „liefert" (ADR-009). */
+    #nahe[hidden], #nahe #naheListe[hidden], #nahe #naheKlein[hidden] { display: none; }
+    #nahe {
+      position: fixed;
+      z-index: 935;                /* über #mapControls, unter Sheets und Kopf */
+      left: calc(0.75rem + env(safe-area-inset-left, 0px));
+      right: calc(0.75rem + env(safe-area-inset-right, 0px));
+      bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem);
+      padding: 0.7rem 0.9rem 0.8rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--schatten-stark);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+    #nahe h2 { margin: 0 2.2rem 0.2rem 0; font-size: 1rem; line-height: 1.3; }
+    #nahe p { margin: 0; overflow-wrap: anywhere; }
+    #nahe #naheKlein { margin-top: 0.4rem; font-size: 0.8rem; color: var(--muted); }
+    #nahe .nahe-zu {
+      position: absolute;
+      top: 0; right: 0;
+      width: 44px; height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+    #nahe #naheListe {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 0.5rem;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--aktion);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--aktion);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #nahe #naheListe:hover { background: var(--aktion-schwach); }
+    #nahe h2:focus-visible, #nahe button:focus-visible {
+      outline: 2px solid var(--aktion);
+      outline-offset: 2px;
+    }
+    /* „Standort wird gesucht …": bleibt immer im Dokument, damit
+       Screenreader den Wechsel des Textes bemerken; leer ist nichts zu sehen. */
+    #naheStatus {
+      position: fixed;
+      z-index: 935;
+      left: calc(50% - var(--liste-b, 0px) / 2);
+      transform: translateX(-50%);
+      bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem);
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 0.9rem;
+    }
+    #naheStatus:not(:empty) {
+      padding: 0.6rem 0.9rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--schatten-stark);
+    }
+    /* Desktop: neben der offenen Liste. Bis 1180 px ist die Karte zu schmal
+       für Ergebnis und Knöpfe nebeneinander – dann steht es darüber, wie der
+       Feed (bei 641 px lag es sonst über „📍" und der ODbL-Angabe). */
+    @media not all and (max-width: 640px) {
+      #nahe {
+        left: auto;
+        right: calc(0.75rem + var(--liste-b, 0px));
+        width: min(27rem, calc(100vw - var(--liste-b, 0px) - 1.5rem));
+        bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 1rem + var(--knoepfe-h, 96px));
+      }
+    }
+    @media (min-width: 1181px) {
+      #nahe {
+        right: auto;
+        left: calc(50% - var(--liste-b, 0px) / 2);
+        transform: translateX(-50%);
+        bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem);
+      }
+    }
     /* ---- Unter 640 px: Karte im Vollbild ---- */
     @media (max-width: 640px) {
       /* Die Bedienzeile schwebt über der Karte. `header` bekommt NIEMALS
@@ -961,9 +1064,14 @@
       }
 
       /* Der Leerzustand darf nicht unter der Bedienzeile kleben (ADR-007). */
-      #empty { padding-top: calc(var(--kopf-h, 68px) + 1rem); }
-
-      #mapControls { bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem); }
+      #empty {
+        padding-top: calc(var(--kopf-h, 68px) + 1rem);
+        padding-bottom: calc(1rem + var(--nahe-h, 0px));
+      }
+      /* --nahe-h: Höhe der offenen Ergebniskarte (A-12), sonst 0. */
+      #mapControls { bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem + var(--nahe-h, 0px)); }
+      #mapControls.gross { left: calc(0.75rem + env(safe-area-inset-left, 0px)); }
+      #mapControls.gross #nearMe { width: 100%; }
       #mapControls button { padding: 0; }
       #mapControls .btn-text { display: none; }
 
@@ -974,7 +1082,8 @@
          von Fußzeile und Attribution. */
       .leaflet-top.leaflet-left {
         top: auto;
-        bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem);
+        bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem
+                     + var(--nahe-h, 0px) + var(--gross-h, 0px));
       }
 
       /* ---- Bottom Sheets: Filter und Feed, eine Mechanik ----
@@ -1301,6 +1410,17 @@
     </button>
   </div>
 
+  <!-- Ergebnis von „📍" (A-12). Entfernung ist Luftlinie, Liefergebiete kennt
+       OpenStreetMap nicht – kein Text hier darf eine Lieferung zusagen. -->
+  <section id="nahe" hidden aria-labelledby="naheTitel">
+    <h2 id="naheTitel" tabindex="-1" aria-describedby="naheText"></h2>
+    <p id="naheText"></p>
+    <button type="button" id="naheListe" hidden></button>
+    <p id="naheKlein" hidden></p>
+    <button type="button" class="nahe-zu" id="naheZu" aria-label="Ergebnis schließen">✕</button>
+  </section>
+  <div id="naheStatus" role="status"></div>
+
   <aside id="feed" hidden aria-labelledby="feedTitle">
     <button type="button" class="sheet-grip" data-sheet-close="feed" aria-label="Feed schließen"><span></span></button>
     <div class="feed-head sheet-head">
@@ -1338,6 +1458,12 @@
     let restaurants = [];
     let feedItems = [];
     let meMarker = null;
+    // Eigener Standort (A-12): nur in dieser Variablen, bis zum Neuladen. Nie
+    // speichern, nie in die URL schreiben, nie übertragen.
+    let meinOrt = null;
+    // Zählt die Liste ab dem Standort statt ab der Kartenmitte? Gilt, bis
+    // jemand die Karte selbst bewegt.
+    let listeAbOrt = false;
 
     const $search = document.getElementById("search");
     const $fDelivery = document.getElementById("fDelivery");
@@ -1379,6 +1505,14 @@
     const $listeLeerText = document.getElementById("listeLeerText");
     const $listeLeerKnopf = document.getElementById("listeLeerKnopf");
     const $listeLeerOffen = document.getElementById("listeLeerOffen");
+    const $nearMe = document.getElementById("nearMe");
+    const $nearMeText = $nearMe.querySelector(".btn-text");
+    const $nahe = document.getElementById("nahe");
+    const $naheTitel = document.getElementById("naheTitel");
+    const $naheText = document.getElementById("naheText");
+    const $naheKlein = document.getElementById("naheKlein");
+    const $naheListe = document.getElementById("naheListe");
+    const $naheStatus = document.getElementById("naheStatus");
 
     // Zwei Layout-Pfade: unter 640 px liegt die Bedienung als Overlay über der
     // Karte, darüber bleibt der bisherige Aufbau (ADR-008). Jede UI-Änderung
@@ -1419,6 +1553,11 @@
       // wächst nicht über die Oberkante der Karte hinaus.
       root.setProperty("--knoepfe-h", Math.ceil($mapControls.getBoundingClientRect().height) + "px");
       root.setProperty("--karte-oben", Math.ceil($map.getBoundingClientRect().top) + "px");
+      // Ergebniskarte und großer 📍-Knopf (A-12) schieben am Handy die
+      // übrigen Kartenknöpfe nach oben; auf dem Desktop ist Platz daneben.
+      const hoehe = (el, an) => an && isNarrow() ? Math.ceil(el.getBoundingClientRect().height) + 8 + "px" : "0px";
+      root.setProperty("--nahe-h", hoehe($nahe, !$nahe.hidden));
+      root.setProperty("--gross-h", hoehe($nearMe, $mapControls.classList.contains("gross")));
       // Breite des offenen Listen-Panels (A-2): #mapControls und #feed sind
       // rechts verankert und rücken um genau diese Breite nach links, damit
       // sie über der Karte liegen und nicht über der Liste. Unter 640 px ist
@@ -1431,6 +1570,8 @@
       const ro = new ResizeObserver(measureChrome);
       ro.observe($footer);
       ro.observe($header);
+      ro.observe($nahe);
+      ro.observe($nearMe);
       ro.observe($map);           // Hinweisleiste auf dem Desktop verschiebt die Karte
     }
 
@@ -2460,6 +2601,7 @@
 
     // Nur eines gleichzeitig. `null` schließt alle.
     function openSheet(name) {
+      if (name) { knopfKlein(); naheZu(false); }
       for (const s of Object.values(SHEETS)) {
         const on = s.name === name;
         if (!isNarrow()) {
@@ -2484,6 +2626,8 @@
       listePanelOffen = offen;
       $liste.hidden = !offen;
       $listeToggle.setAttribute("aria-expanded", offen ? "true" : "false");
+      knopfKlein();
+      naheListeKnopf();
       measureChrome();
       map.invalidateSize();
       if (offen) {
@@ -2519,7 +2663,9 @@
       else closeSheet(btn.dataset.sheetClose);
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && openSheetName) closeSheet(openSheetName);
+      if (e.key !== "Escape") return;
+      if (openSheetName) closeSheet(openSheetName);
+      else if (!$nahe.hidden) naheZu();
     });
 
     // Wischen nach unten (> 60 px) schließt. Bewusst nur auf Griff und Kopf,
@@ -2606,6 +2752,7 @@
         $filterPanel.hidden = false;
         if (hadFocus) $fDelivery.focus();
       }
+      naheListeKnopf();
       measureChrome();
       // Die Kartenbreite hat sich mit dem Panel geändert.
       map.invalidateSize();
@@ -2765,6 +2912,11 @@
       updateEmptyState(shown, lage);
       renderListe();
       writeUrlState();
+      if (startFertig) {
+        // Jeder spätere Aufruf kommt von Suche oder Filter.
+        knopfKlein();
+        naheAuswerten();
+      }
     }
 
     // ---- Ergebnisliste (A-2, ADR-013) ------------------------------------
@@ -2873,7 +3025,9 @@
       }
       $listeLeer.hidden = true;
 
-      const c = map.getCenter();
+      // Nach „📍" zählt der eigene Standort: er liegt wegen der Ergebniskarte
+      // nicht genau in der Kartenmitte (A-12).
+      const c = listeAbOrt ? meinOrt : map.getCenter();
       const mitte = { lat: c.lat, lng: c.lng };
       const sortiert = listeTreffer
         .map(r => ({ r, km: entfernungKm(mitte, r) }))
@@ -2883,7 +3037,8 @@
       if (sortiert.length > LISTE_MAX) {
         $listeHinweis.textContent =
           `Die ${LISTE_MAX} nächstgelegenen von ${sortiert.length} Treffern – die übrigen ` +
-          `liegen weiter als ${fmtRadius(zeigen[zeigen.length - 1].km)} von der Kartenmitte entfernt.`;
+          `liegen weiter als ${fmtRadius(zeigen[zeigen.length - 1].km)} von ` +
+          `${listeAbOrt ? "deinem Standort" : "der Kartenmitte"} entfernt.`;
         $listeHinweis.hidden = false;
       } else {
         $listeHinweis.hidden = true;
@@ -3165,35 +3320,241 @@
       $search.focus({ preventScroll: true });
     }
 
-    function locateMe() {
-      if (!navigator.geolocation) {
-        alert("Geolocation wird von deinem Browser nicht unterstützt.");
+    // ---- Standort zuerst (A-12) -------------------------------------------
+    // „📍" ist beim Öffnen groß und beschriftet, bis man irgendetwas tut. Ob
+    // jemand zum ersten Mal hier ist, weiß die Seite nicht und soll sie nicht
+    // wissen (nichts wird gespeichert) – deshalb gilt das bei jedem Öffnen.
+    // Geortet wird nur auf Antippen, auch wenn die Erlaubnis schon erteilt ist.
+    const NAHE_TEXT = "Zeig mir, was in meiner Nähe liefert";
+    const NAHE_MAX_KM = 5;                // weiter ist nicht „in der Nähe"
+    const NAHE_RINGE = [1, 2, 3, NAHE_MAX_KM];
+    const NAHE_ZIELE = 3;                 // so viele Nächste gehören ins Bild
+    const NAHE_FERN_KM = 25;              // ab hier bleibt die Karte bei Karlsruhe
+    const LUFTLINIE = "Entfernung ist Luftlinie. Ob bis zu dir geliefert wird, weiß nur das Restaurant.";
+    const nearMeKlein = { text: $nearMeText.textContent, label: $nearMe.getAttribute("aria-label") };
+    let startFertig = false;      // Daten da, erstes render() gelaufen
+    let datenFehlen = false;      // restaurants.json war nicht ladbar
+    let schonGehandelt = false;   // danach wird der Knopf nicht mehr groß
+    let ortungLaeuft = false;
+    let naheArt = null;           // "ergebnis", solange die Karte Treffer nennt
+
+    function knopfKlein() {
+      schonGehandelt = true;
+      if (!$mapControls.classList.contains("gross")) return;
+      $mapControls.classList.remove("gross");
+      $nearMeText.textContent = nearMeKlein.text;
+      $nearMe.setAttribute("aria-label", nearMeKlein.label);
+      measureChrome();
+    }
+
+    // Nach dem Laden: groß nur im unveränderten Standard, mit Treffern und
+    // wenn der Standort nicht schon abgelehnt ist. permissions.query() löst
+    // keinen Dialog aus; fehlt es, gilt „nicht abgelehnt".
+    async function knopfGross() {
+      if (!navigator.geolocation) return;
+      let abgelehnt = false;
+      try {
+        abgelehnt = (await navigator.permissions.query({ name: "geolocation" })).state === "denied";
+      } catch { /* Schnittstelle fehlt */ }
+      if (abgelehnt || schonGehandelt || !listeTreffer.length || nonDefaultFilters()) return;
+      $nearMeText.textContent = " " + NAHE_TEXT;
+      $nearMe.setAttribute("aria-label", NAHE_TEXT);
+      $mapControls.classList.add("gross");
+      measureChrome();
+    }
+
+    // Eigene Bewegung der Karte. Bewusst nicht an `moveend`: das feuert auch
+    // für Sprünge aus der Liste und das Nachschieben eines Popups.
+    function karteVonHand() {
+      knopfKlein();
+      listeAbOrt = false;
+    }
+    map.on("dragstart boxzoomend", karteVonHand);
+    const imPopup = e => !!(e.target.closest && e.target.closest(".leaflet-popup"));
+    $map.addEventListener("wheel", e => { if (!imPopup(e)) karteVonHand(); }, { passive: true });
+    $map.addEventListener("dblclick", e => { if (!imPopup(e)) karteVonHand(); });
+    $map.addEventListener("touchmove", e => { if (e.touches.length > 1) karteVonHand(); }, { passive: true });
+    $map.addEventListener("keydown", e => {
+      if (!imPopup(e) && /^(Arrow.*|[+=-])$/.test(e.key)) karteVonHand();
+    }, true);   // vor Leaflet, das die Karte beim selben Tastendruck bewegt
+    $map.addEventListener("click", e => {
+      if (e.target.closest(".leaflet-control-zoom")) karteVonHand();
+    }, true);
+    // Popup auf: Pin, Liste oder Feed. Die Ergebniskarte läge darüber.
+    map.on("popupopen", () => { knopfKlein(); naheZu(false); });
+
+    function naheListeKnopf() {
+      $naheListe.hidden = listeSichtbar();
+    }
+
+    function naheZeigen(art, titel, text, klein, listenText) {
+      naheArt = art;
+      $naheTitel.textContent = titel;
+      $naheText.innerHTML = text;
+      $naheKlein.textContent = klein;
+      $naheKlein.hidden = !klein;
+      $naheListe.textContent = "☰ " + listenText;
+      naheListeKnopf();
+      $nahe.hidden = false;
+      measureChrome();
+    }
+
+    function naheZu(fokus = true) {
+      if ($nahe.hidden) return;
+      $nahe.hidden = true;
+      naheArt = null;
+      measureChrome();
+      if (fokus) $nearMe.focus({ preventScroll: true });
+    }
+
+    // Treffer ab dem Standort, nächste zuerst – dieselben, die render() für
+    // Karte und Liste ausgewählt hat, keine zweite Filterlogik (ADR-013).
+    function trefferAbOrt() {
+      return listeTreffer.map(r => ({ r, km: entfernungKm(meinOrt, r) }))
+        .sort((a, b) => a.km - b.km);
+    }
+
+    // Setzt die Texte der Ergebniskarte; `neu` öffnet sie, sonst wird nur eine
+    // offene nachgerechnet (Filterwechsel).
+    function naheAuswerten(neu = false) {
+      if (!neu && naheArt !== "ergebnis") return;
+      const nah = trefferAbOrt();
+      // Niemand liefert: dann spricht der Leerzustand (A-11), nicht zwei Texte.
+      if (!nah.length) { naheZu(false); return; }
+      const f = currentFilters();
+      const bis = km => nah.filter(x => x.km <= km).length;
+      // Kleinster Umkreis mit drei Treffern; gibt es keine drei, der kleinste,
+      // der alle in 5 km enthält – sonst hieße es bei 170 m „höchstens 5 km".
+      const genug = Math.min(NAHE_ZIELE, bis(NAHE_MAX_KM));
+      const ring = NAHE_RINGE.find(km => bis(km) >= genug);
+      const n = bis(ring);
+      const was = !(f.delivery && f.open) ? "Treffer"
+        : n === 1 ? "Restaurant, das jetzt liefert" : "Restaurants, die jetzt liefern";
+      const fest = t => t.replace(/ (?=k?m$)/, "\u00a0");
+      const titel = n
+        ? `${n} ${was}, höchstens ${ring}\u00a0km entfernt`
+        : `Im Umkreis von ${NAHE_MAX_KM}\u00a0km ist gerade keiner dabei`;
+      naheZeigen("ergebnis", titel,
+        `Am nächsten: <strong>${esc(nah[0].r.name)}</strong>, ${fest(fmtEntfernung(nah[0].km))}` +
+        (n ? "" : " entfernt."),
+        LUFTLINIE, "Als Liste, nächste zuerst");
+    }
+
+    // Größter Zoom, bei dem Standort und Ziele frei im Bild liegen – gemessen
+    // gegen das, was wirklich über der Karte liegt (Bedienzeile, Knöpfe,
+    // Ergebniskarte). Ein fester Zoom zeigte am Stadtrand eine leere Karte.
+    function ausschnitt(ziele) {
+      const karte = $map.getBoundingClientRect();
+      const hindernisse = [$nahe, $mapControls, $map.querySelector(".leaflet-control-zoom"),
+                           ...(isNarrow() ? $header.querySelectorAll(".controls > *") : []),
+                           ...(isNarrow() && openSheetName ? [SHEETS[openSheetName].el] : [])]
+        .map(el => el && el.getBoundingClientRect()).filter(k => k && k.width > 1 && k.height > 1)
+        .map(k => ({ l: k.left - karte.left, r: k.right - karte.left, o: k.top - karte.top, u: k.bottom - karte.top }));
+      const groesse = map.getSize();
+      const oben = isNarrow() ? $header.getBoundingClientRect().bottom - karte.top : 0;
+      const unten = $nahe.hidden ? groesse.y : $nahe.getBoundingClientRect().top - karte.top;
+      const mitte = L.point(groesse.x / 2, (oben + unten) / 2);
+      // Ein Pin ist 25 × 41 px groß, die Spitze unten in der Mitte.
+      const frei = p => p.x > 16 && p.x < groesse.x - 16 && p.y > 45 && p.y < groesse.y - 28 &&
+        !hindernisse.some(h => p.x + 14 > h.l && p.x - 14 < h.r && p.y + 2 > h.o && p.y - 43 < h.u);
+      let zoom = ziele.length ? 15 : 14;
+      for (; zoom > 9; zoom--) {
+        const ich = map.project(meinOrt, zoom);
+        if (ziele.every(r => frei(map.project([r.lat, r.lng], zoom).subtract(ich).add(mitte)))) break;
+      }
+      const c = map.project(meinOrt, zoom).add(groesse.divideBy(2)).subtract(mitte);
+      map.setView(map.unproject(c, zoom), zoom);
+    }
+
+    function standortPunkt() {
+      if (meMarker) map.removeLayer(meMarker);
+      // Fallback-Literal: bewusst dieselbe Farbe wie --marke – wer die
+      // Markenfarbe ändert, muss sie hier mitziehen (siehe :root).
+      const marke = cssVar("--marke", "#d64541");
+      // Ein Kreis, keine Stecknadel: der eigene Standort setzt sich damit
+      // über die Form von den Restaurant-Pins ab (die seit ADR-011 wieder
+      // Leaflets blaue Tropfen sind), zusätzlich über die Markenfarbe. Das
+      // Popup öffnet nur auf Antippen – von selbst verdeckte es Pins.
+      meMarker = L.circleMarker(meinOrt, {
+        radius: 8, color: marke, fillColor: marke, fillOpacity: 0.6,
+      }).addTo(map).bindPopup("Dein Standort");
+    }
+
+    // Standort und Daten sind da. Bei ?nearby=1 kann der Standort früher
+    // kommen als die Daten – dann ruft das Laden diese Funktion auf.
+    function ortAuswerten() {
+      if (!startFertig && !datenFehlen) return;
+      map.closePopup();
+      const alle = restaurants.filter(r => r.lat != null && r.lng != null);
+      if (alle.length && !alle.some(r => entfernungKm(meinOrt, r) <= NAHE_FERN_KM)) {
+        meinOrt = null;
+        listeAbOrt = false;
+        if (meMarker) { map.removeLayer(meMarker); meMarker = null; }
+        naheMelden("Du bist gerade weit weg von Karlsruhe",
+          "Die Karte zeigt weiter Karlsruhe und Umgebung.", "");
         return;
       }
+      listeAbOrt = true;
+      listeSortierSperre = false;
+      standortPunkt();
+      // Ein inzwischen geöffnetes Sheet läge über der Ergebniskarte.
+      const sheetOffen = isNarrow() && openSheetName;
+      if (!sheetOffen) naheAuswerten(true);
+      const nah = trefferAbOrt();
+      const inNaehe = nah.filter(x => x.km <= NAHE_MAX_KM);
+      ausschnitt((inNaehe.length ? inNaehe.slice(0, NAHE_ZIELE) : nah.slice(0, 1)).map(x => x.r));
+      renderListe();
+      if (!$nahe.hidden && !sheetOffen) $naheTitel.focus({ preventScroll: true });
+    }
+
+    function naheMelden(titel, text, klein) {
+      if (isNarrow() && openSheetName) closeSheet(openSheetName, false);
+      naheZeigen("meldung", titel, esc(text), klein, "Liste öffnen");
+      $naheTitel.focus({ preventScroll: true });
+    }
+
+    function ortungFehler(err) {
+      const abgelehnt = !!err && err.code === 1;
+      naheMelden(abgelehnt ? "Kein Standort – geht auch ohne" : "Standort nicht gefunden",
+        "Schieb die Karte dorthin, wo du bist. Die Liste sortiert dann ab der Kartenmitte.",
+        abgelehnt ? "Erlauben kannst du den Standort in den Einstellungen deines Browsers." : "");
+    }
+
+    function locateMe() {
+      if (ortungLaeuft) return;
+      knopfKlein();
+      naheZu(false);
+      if (!navigator.geolocation) { ortungFehler(null); return; }
+      ortungLaeuft = true;
+      $nearMe.setAttribute("aria-busy", "true");
+      $naheStatus.textContent = "Standort wird gesucht …";
+      const fertig = () => {
+        clearTimeout(notbremse);
+        ortungLaeuft = false;
+        $nearMe.removeAttribute("aria-busy");
+        $naheStatus.textContent = "";
+      };
+      // Manche Browser melden nichts, wenn man den Dialog nur wegwischt.
+      const notbremse = setTimeout(fertig, 20000);
       // Position bleibt rein im Browser – wird nirgends gespeichert oder gesendet.
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const here = [pos.coords.latitude, pos.coords.longitude];
-          // Die Liste sortiert jetzt ab der eigenen Position (A-2).
-          listeSortierSperre = false;
-          map.setView(here, 14);
-          if (meMarker) map.removeLayer(meMarker);
-          // Fallback-Literal: bewusst dieselbe Farbe wie --marke – wer die
-          // Markenfarbe ändert, muss sie hier mitziehen (siehe :root).
-          const marke = cssVar("--marke", "#d64541");
-          // Ein Kreis, keine Stecknadel: der eigene Standort setzt sich damit
-          // über die Form von den Restaurant-Pins ab (die seit ADR-011 wieder
-          // Leaflets blaue Tropfen sind), zusätzlich über die Markenfarbe.
-          meMarker = L.circleMarker(here, {
-            radius: 8, color: marke, fillColor: marke, fillOpacity: 0.6,
-          }).addTo(map).bindPopup("Dein Standort").openPopup();
+          fertig();
+          meinOrt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          ortAuswerten();
         },
-        () => alert("Standort konnte nicht ermittelt werden (Erlaubnis verweigert?)."),
+        (err) => { fertig(); ortungFehler(err); },
         { enableHighAccuracy: true, timeout: 8000 }
       );
     }
 
-    document.getElementById("nearMe").addEventListener("click", locateMe);
+    $nearMe.addEventListener("click", locateMe);
+    document.getElementById("naheZu").addEventListener("click", () => naheZu());
+    $naheListe.addEventListener("click", () => {
+      naheZu(false);
+      if (isNarrow()) openSheet("liste");
+      else setListePanel(true);
+    });
 
     // Suche gedrosselt (R7): ohne aktive Filter durchläuft render() alle
     // Restaurants, das muss nicht bei jedem Tastendruck passieren.
@@ -3371,8 +3732,13 @@
                      ". Sobald wieder Netz da ist, wird automatisch aktualisiert.");
         }
         render();
+        startFertig = true;
+        if (meinOrt) ortAuswerten();
+        else knopfGross();
       })
       .catch(err => {
+        datenFehlen = true;
+        if (meinOrt) ortAuswerten();
         $loading.textContent = "Konnte Restaurantdaten nicht laden (" + err.message + ").";
       });
 
