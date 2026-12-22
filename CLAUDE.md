@@ -53,6 +53,17 @@ rate of change:
 
 The project and all docs are in **German** (it's a public service for Karlsruhe). Keep user-facing strings, commit messages, and new docs in German to match; code identifiers follow the existing docs (e.g. `sync_places`, `normalize_osm`, `fetch_overpass`).
 
+## Reporting to the product owner (chat replies)
+
+The product owner understands visual answers best and does not want the implementation details. After finishing a feature or fix, reply in German with only this:
+
+1. **One sentence**: what is different now, from a user's point of view.
+2. **A picture**: before/after screenshots at phone width, sent into the chat. For changes without a visible surface (scanner, export, docs), a small diagram or table instead, or nothing if the sentence says it all.
+3. **⚠️ Offen**, only if applicable: what failed, was skipped or is unverified. Never drop this for brevity.
+4. **👉 Du entscheidest**, only if applicable: the decision needed, with a recommendation.
+
+Leave out changed files, code details, passed tests, measurements and rejected alternatives; they belong in `docs/` and the commit message, and are given on request. This shortens chat replies only, not the documentation rules in this file. Questions get short answers too, with a table, diagram or picture where it helps.
+
 ## Architecture (as specified in docs/TECHNICAL.md)
 
 A weekly batch pipeline, no backend server. Data flows one direction:
