@@ -198,17 +198,21 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   ([`docs/anforderungen/A-15`](docs/anforderungen/A-15-nach-22-uhr-offen.md)).
 
 - [x] **Direkt anrufen** – steht in OpenStreetMap eine Telefonnummer, zeigt das
-  Popup „📞 Anrufen: …", auch dort, wo es keine Website gibt. Die Nummern füllt
+  Popup einen Knopf „📞 Anrufen", auch dort, wo es keine Website gibt. Die Nummern füllt
   der erste Scan nach dem Einbau
   ([`docs/anforderungen/A-7`](docs/anforderungen/A-7-telefonnummer.md)).
+- [x] **Popup: Aktionen zuerst** – „Zur Website" und „Anrufen" als große Knöpfe
+  direkt unter Name und Adresse, darunter „Jetzt geöffnet bis 23:00 Uhr" zum
+  Aufklappen der Wochentabelle. Das Popup passt jetzt auch auf schmale Handys
+  ([`docs/anforderungen/A-10`](docs/anforderungen/A-10-popup-aktionen-zuerst.md)).
 
 **Offen:**
 
 - [ ] **UI/UX-Feinschliff und Fehler** – Punkte aus den Reviews vom Juli 2026
   und vom 2026-12-20, gesammelt in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - [ ] **Größere UX-Umbauten** als Anforderungen: A-9 und seit dem Review vom
-  2026-12-20 zehn weitere Ideen
-  (A-10, A-12 bis A-14, A-16 bis A-20) — siehe
+  2026-12-20 weitere Ideen
+  (A-12 bis A-14, A-16 bis A-20) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

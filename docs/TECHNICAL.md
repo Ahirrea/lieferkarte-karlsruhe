@@ -244,6 +244,7 @@ Ein Parser, auswertbar zu jedem Zeitpunkt:
 | `abZeit(z)` | „ab 7:00 Uhr" / „morgen ab …" / „am Montag ab …" / „am nächsten Montag ab …" (genau eine Woche) |
 | `tagBezug(z)`, `amTag(z)`, `uhrzeit(min)` | Bausteine dafür: `null`/„morgen"/„Mittwoch"/„nächsten Montag", dasselbe mit „am", „17:00 Uhr" |
 | `wiederOffen(r, at)` | „öffnet wieder" für **ein** Restaurant: `naechsteOeffnungen([r], at, [1])[0]`; `null` bei Betriebsstatus ≠ `OPERATIONAL` oder ohne Öffnung in 7 Tagen |
+| `offenBis(r, at)` | „offen bis" (A-10): das früheste Intervallende, an dem `openStateAt()` nicht mehr `true` ist → `{ delta, at }` · `{ immer }` · `null` (nicht sicher offen oder Betriebsstatus ≠ `OPERATIONAL`) |
 | `formatOpeningHours(raw, at = berlinNow())` | Tabelle wie eingetragen; markiert die heute gültigen Zeilen aus `zeilen` (s. u.) |
 
 Wer Öffnungszeiten zu einem anderen Zeitpunkt braucht, nimmt `openStateAt()`
@@ -290,7 +291,7 @@ geschlossen, zeigt das Popup unter dem Badge „🔴 Jetzt geschlossen" die Zeil
 `.popup-wieder` („Öffnet wieder um 17:00 Uhr" / „… morgen um …" / „… am Mittwoch
 um …"), die Liste schreibt statt „jetzt geschlossen" „geschlossen bis 18:00 Uhr"
 / „… bis morgen 17:00 Uhr" / „… bis Mittwoch 14:00 Uhr". Ohne Öffnung in 7 Tagen
-(`closed`) bleibt es bei „Jetzt geschlossen". `popupHtml()` und `renderListe()`
+(`closed`) bleibt es bei „Jetzt geschlossen". `zeitHtml()` (Popup) und `renderListe()`
 lesen die Uhr **einmal** und reichen `at` an Badge, Zeile und Tabelle weiter.
 Die Tabelle markiert die Zeilen aus `parsed.zeilen[heute]` — nach „;" die
 **letzte**, deren Tage heute enthalten, nach „," auch die ergänzten (ADR-016);
@@ -373,7 +374,8 @@ benannte Ausnahme von ADR-011s Wortlaut „ohne Optionen"):
 
 ```js
 L.marker([r.lat, r.lng], { keyboard: false, alt: "" })
-  .bindPopup(() => popupHtml(r), POPUP_OPTS).addTo(layer);
+  .bindPopup(marker => { /* Maße setzen, s. „Popup" */ return popupHtml(r); },
+             POPUP_OPTS).addTo(layer);
 ```
 
 Drei Dinge sind daran bindend:
@@ -405,6 +407,22 @@ bei aktivem Filter „jetzt geöffnet" ausgewertet (Kurzschluss über `f.open`),
 Drosselung mit echtem Leaflet: Standard Fr 19:30 12,95 → 9,65 ms, nur „Jetzt
 geöffnet" 130 → 102 ms, leeres `render()` samt Ausweg 1,1 ms.
 
+### Popup (A-10)
+
+`popupHtml(r)` ist die einzige Quelle für Karte, Liste und Feed. Reihenfolge: Name,
+Adresse, `aktionenHtml()`, `zeitHtml()`, `faktenHtml()`, Küche, Meldung.
+
+| Baustein | Was er tut |
+|---|---|
+| `aktionenHtml(r)` | Website (`.popup-knopf.haupt`) und Anrufen (`.popup-knopf`); steht nur eines da, ist es `.haupt`; ohne beides keine Zeile. „und bestellen" nur bei `delivery`/`takeaway` = `true` |
+| `zeitHtml(r)` | `<details class="popup-zeit">`: Badge plus „bis …" bzw. „Öffnet wieder …", darin die Wochentabelle. Nicht auswertbare Zeiten stehen offen als `.popup-hours` da |
+| `faktenHtml(r)` | Badges ja/nein und Betriebsstatus, dann **ein** `.badge-unknown` für alle Lücken |
+| `popupMasse()` | `maxWidth`/`minWidth` aus der Kartenbreite; wird **beim Öffnen** gesetzt, weil Leaflet den Inhalt vor den Maßen abfragt |
+| `toggle`-Listener auf `#map` | schiebt die Karte per `panBy()` nach, wenn Aufgeklapptes unter die Bedienzeile wüchse. Nie `popup.update()`: das baut den Inhalt neu und klappt wieder zu |
+
+Regeln für Links und Absätze im Popup brauchen `.leaflet-container` bzw. `.meld` davor, sonst
+gewinnen `.leaflet-container a` (Leaflet-Blau) und `.leaflet-popup-content p` (17 px Rand).
+
 ### Ergebnisliste (A-2)
 
 Die Liste ist der Tastatur- und Screenreader-Weg zu den Daten
@@ -421,7 +439,7 @@ Zeilen. Eine zweite Auswertung würde auseinanderlaufen — die Falle aus
 | `#liste` | über 640 px Panel (`clamp(16rem, 40vw, 20rem)`, Start offen, `listePanelOffen`), darunter Sheet in `SHEETS.liste` (Start zu, `role="dialog"`) |
 | `setListePanel()` | Desktop-Umschalter; ruft `measureChrome()` und `map.invalidateSize()` — Leaflet merkt Breitenänderungen ohne `window.resize` nicht |
 | `--liste-b` | gemessene Panelbreite (0 im schmalen Pfad oder bei geschlossenem Panel); `#mapControls` und `#feed` rücken darum nach links |
-| `listeSortierSperre` | nach einem Zeilenklick sortiert `moveend` nicht neu; aufgehoben durch `pointerdown`/`wheel`/`keydown` im Kartencontainer, einen Filterwechsel oder „In meiner Nähe" |
+| `listeSortierSperre` | nach einem Zeilenklick sortiert `moveend` nicht neu; aufgehoben durch `pointerdown`/`wheel`/`keydown` im Kartencontainer (nicht im Popup, A-10), einen Filterwechsel oder „In meiner Nähe" |
 | `focusPlace(id, "liste")` | Karte auf Zoom 17, Popup, schließt das Sheet (schmal), `fokusInsPopup()` setzt den Fokus in den Popup-Inhalt und beim Schließen zurück auf die Zeile |
 | `#listeHinweis` | erscheint ab 301 Treffern, Zahl und Radius gerechnet; der Radius wird **abgerundet**, damit „weiter als …" wahr bleibt |
 

@@ -329,3 +329,5 @@ ist `web/datenschutz.html`, nicht `DATENSCHUTZ.md`; beide sind angepasst.
 
 **Nicht mit echten Daten bestätigt:** Overpass ist aus der Web-Session gesperrt.
 Die Abdeckung steht nach dem ersten Scan im Actions-Log („Telefon: …“).
+
+**Seit dem 2026-12-22** ersetzt der Knopf aus [A-10](./A-10-popup-aktionen-zuerst.md) den Textlink.

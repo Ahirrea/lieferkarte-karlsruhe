@@ -947,3 +947,38 @@ sichtbar, treffbar, Tabfolge, Umbruch, entschärfte Sonderzeichen · Screenshots
 
 **Noch nicht bestätigt:** Abdeckung und echte Schreibweisen. Beides zeigt erst
 der erste Scan mit der neuen Spalte.
+
+## Popup: Aktionen zuerst ✅
+
+**Was:** „Zur Website" und „📞 Anrufen" sind 44 px hohe Knöpfe direkt unter Name und
+Adresse. Darunter steht „🟢 Jetzt geöffnet bis 23:00 Uhr", ein Tipp darauf öffnet
+die Wochentabelle. Lücken bei Lieferung und Abholung teilen sich ein gestricheltes
+„… unbekannt", „⚑ Falsche Angabe melden" steht klein und grau am Ende.
+Ausgearbeitet in [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md); R11, F2 und
+F7a aus dem Backlog sind damit erledigt.
+
+**Warum so:** Im Standardfilter haben alle Treffer offen, deshalb kommt die Aktion
+vor dem Zustand. Und weil die Knöpfe vor der aufklappbaren Zeile stehen, bleibt der
+Weg aus der Ergebnisliste bei einem Tab
+([ADR-013](./entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md)).
+Gefüllt ist die Website, nicht der Anruf: Sie funktioniert auf jedem Gerät, `tel:`
+am Desktop oft nicht.
+
+**Der Haken:** Leaflet misst ein Popup nur beim Öffnen und verankert es unten.
+Drei Folgen, alle nur mit echtem Leaflet sichtbar:
+
+- `maxWidth: 320` meint den Inhalt. Mit Rand war das Popup 367 px breit und auf einem
+  360-px-Handy samt ✕ abgeschnitten. Die Breite richtet sich jetzt nach der Karte.
+- Aufgeklapptes wächst nach oben unter die Bedienzeile, also rückt die Karte nach.
+  `popup.update()` hülfe nicht, es klappte alles wieder zu.
+- Dieses Nachrücken löst `moveend` aus, und der Tipp ins Popup hatte die Sortiersperre
+  der Liste schon aufgehoben: Die Liste hätte sich unter der Hand neu sortiert.
+  Bedienung im Popup hebt die Sperre deshalb nicht mehr auf.
+
+**Geprüft am 2026-12-22:** `offenBis()` stimmt in 425.376 Vergleichen mit einem
+Minuten-Scan über `openStateAt()` überein. Alle 888 Popups bei 320, 360 und 1280 px
+ohne Überlauf, geöffnet aus Karte, Liste und Feed. Screenshots vor dieser Doku
+abgenommen. `CACHE_VERSION` → `v17`.
+
+**Nicht mit echten Daten bestätigt:** wie echte Telefonnummern im Knopf aussehen. Sie
+kommen erst mit dem nächsten Scan (geplant 27.12.2026).

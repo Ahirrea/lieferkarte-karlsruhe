@@ -149,7 +149,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   (Entscheidung 2), das Datum steht in der Fußzeile (Entscheidung 4). **Für
   Desktop bleibt der Punkt offen** — dort überschreibt `$meta` weiter den Claim
   und die Anzahl steht doppelt (Sub-Zeile + `#count`).
-- [ ] **F2 – Der Bestell-Link im Popup ist Leaflet-Blau statt `--aktion`.**
+- [x] **F2 – Der Bestell-Link im Popup ist Leaflet-Blau statt `--aktion`.**
   `.popup-link` setzt `color: var(--aktion)` mit der Spezifität (0,1,0) und
   verliert gegen Leaflets `.leaflet-container a { color: #0078A8 }` (0,1,1).
   Gemessen am 2026-12-20 mit echtem `leaflet.css`: „Zur Website & bestellen →"
@@ -163,8 +163,8 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   zusammen mit R11 umsetzen:** allein behoben entstünde genau der Zustand, den
   R11 beschreibt. Der `L`-Stub lädt kein `leaflet.css` und kann das nicht
   zeigen.
-  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
-- [ ] **R11 – Popup hat zwei rote Primäraktionen.** „Zur Website & bestellen →"
+  **Erledigt am 2026-12-22** mit [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md).
+- [x] **R11 – Popup hat zwei rote Primäraktionen.** „Zur Website & bestellen →"
   und „⚑ Falsche Angabe melden" sind beide `var(--aktion)` (bis A-4:
   `var(--accent)`), fett, gleich groß und stehen direkt untereinander. Die
   Bestellaktion als gefüllter Button, den Melde-Link klein und `--muted` unter
@@ -175,7 +175,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   verkehrt herum. Der Vorschlag bleibt richtig; F2 und R11 gehören in einen
   Schritt. Den größeren Umbau des Popups beschreibt die Idee A-10 in
   [`anforderungen/README.md`](./anforderungen/README.md).*
-  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
+  **Erledigt am 2026-12-22** mit [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md).
 - [x] **R7 – Suche drosseln, Popups faul bauen.** Erledigt mit
   [A-1](./anforderungen/A-1-standardfilter-entschaerfen.md): 150 ms Debounce auf
   das Suchfeld, `bindPopup(() => popupHtml(r))` statt vorab gebautem HTML samt
@@ -389,13 +389,13 @@ am Zeitfenster, sondern daran, was „neu" bedeutet:
 
 ## Niedrig – Feinschliff
 
-- [ ] **F7a – „& bestellen" nur dort, wo man bestellen kann.** Das Popup
+- [x] **F7a – „& bestellen" nur dort, wo man bestellen kann.** Das Popup
   beschriftet jede Website mit „Zur Website & bestellen →", auch ohne jeden
   Hinweis auf eine Bestellmöglichkeit: von 534 Restaurants mit Website sind 448
   bei der Lieferung „unbekannt" und 28 als „kein Lieferservice" eingetragen.
   „& bestellen" nur bei `delivery === true` oder `takeaway === true` zeigen (das
   sind 166 der 534), sonst „Zur Website →".
-  *Seit dem 2026-12-21 Teil von [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md) (verfeinert, noch nicht gebaut).*
+  **Erledigt am 2026-12-22** mit [A-10](./anforderungen/A-10-popup-aktionen-zuerst.md).
 - [ ] **Leaflet-Bedienelemente auf 44 px bringen.** Seit A-3 sind alle eigenen
   Bedienelemente 44 px groß. Leaflets Zoom-Knöpfe messen 30 × 30 px, das ✕ im
   Popup 24 × 24 px (gemessen am 2026-12-20 bei 390 px mit echtem Leaflet; aus

@@ -268,14 +268,14 @@ R11, F2 und F7a abhaken. `DATENSCHUTZ.md` und `docs/TECHNICAL.md` nur, falls sie
 
 ## Definition of Done
 
-- [ ] Reihenfolge, Knöpfe, Zustandszeile und Kennzeichen wie oben, in beiden Layout-Pfaden.
-- [ ] `offenBis()` stimmt in allen Vergleichen mit dem Minuten-Scan überein; kein zweiter Parser.
-- [ ] `null` erscheint nirgends als „nein“; „unbekannt“ steht bei allen 805 betroffenen Restaurants im Popup.
-- [ ] Knöpfe und Zustandszeile mindestens 44 px hoch, Popup bei 360 px vollständig im Bild, auch mit offener Tabelle.
-- [ ] Aus der Liste ein Tab zur Website; Aufklappen lässt die Listenreihenfolge stehen.
-- [ ] Kein Farbwert außerhalb von `:root`, kein Leaflet-Blau im Popup; R11, F2, F7a erledigt.
-- [ ] `CACHE_VERSION` erhöht (heute `v16`), Attribution unverändert, Unittests grün.
-- [ ] Screenshots von der Produktverantwortung abgenommen, danach Doku und Status 🏁.
+- [x] Reihenfolge, Knöpfe, Zustandszeile und Kennzeichen wie oben, in beiden Layout-Pfaden.
+- [x] `offenBis()` stimmt in allen Vergleichen mit dem Minuten-Scan überein; kein zweiter Parser.
+- [x] `null` erscheint nirgends als „nein“; „unbekannt“ steht bei allen 805 betroffenen Restaurants im Popup.
+- [x] Knöpfe und Zustandszeile mindestens 44 px hoch, Popup bei 360 px vollständig im Bild, auch mit offener Tabelle.
+- [x] Aus der Liste ein Tab zur Website; Aufklappen lässt die Listenreihenfolge stehen.
+- [x] Kein Farbwert außerhalb von `:root`, kein Leaflet-Blau im Popup; R11, F2, F7a erledigt.
+- [x] `CACHE_VERSION` erhöht (`v16` → `v17`), Attribution unverändert, Unittests grün.
+- [x] Screenshots von der Produktverantwortung abgenommen, danach Doku und Status 🏁.
 - [ ] **Nach dem ersten Scan mit Nummern:** Knöpfe mit den längsten echten Nummern ansehen.
 
 ## Umsetzungsschritte
@@ -285,3 +285,27 @@ R11, F2 und F7a abhaken. `DATENSCHUTZ.md` und `docs/TECHNICAL.md` nur, falls sie
 3. Popup-Breite, Nachschieben, Sortiersperre.
 4. `CACHE_VERSION`, Browser-Prüfung in beiden Pfaden.
 5. Screenshots zur Abnahme, dann Doku und Backlog.
+
+## Umgesetzt am 2026-12-22
+
+Gebaut wie verfeinert. Die Screenshots aus dem gebauten Code hat die
+Produktverantwortung am selben Tag abgenommen, vor dieser Doku.
+
+- `offenBis()` gegen den Minuten-Scan: 425.376 Vergleiche (alle echten Texte und
+  vier Sonderfälle, darunter `24/7`), keine Abweichung.
+- „und bestellen“ bei genau 166, „unbekannt“ bei 805 Restaurants, alle neun
+  Kombinationen aus Lieferung und Abholung richtig, eingeschleustes HTML entschärft.
+- Alle Popups bei 320, 360 und 1280 px ohne Überlauf, Knöpfe und Zustandszeile
+  mindestens 44 px. Höhe im Median 227 px (der Prototyp hatte 224).
+- Aus Liste, Karte und Feed geöffnet: im Bild, auch mit offener Tabelle; ein Tab
+  zur Website; die Liste sortiert beim Aufklappen nicht neu.
+- 80 Unittests grün.
+
+**Beim Bauen dazugekommen:** Lange Tageslisten („Mo–Mi, Fr–So, Feiertags“) ragten
+über das Popup hinaus, sie brechen jetzt an den Kommas um. Der Meldetext hatte 17 px
+Rand aus `leaflet.css`, dieselbe Spezifitätsfalle wie F2.
+
+**Anders gelöst als beschrieben:** Die Sortiersperre wird nicht vor dem `panBy()`
+neu gesetzt, sondern Tippen und Tasten **im** Popup heben sie gar nicht erst auf.
+
+**Nicht mit echten Daten bestätigt:** das Aussehen echter Telefonnummern im Knopf.
