@@ -221,8 +221,9 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   ([`docs/anforderungen/A-9`](docs/anforderungen/A-9-datenpflege-per-osm-notiz.md),
   [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
 - [ ] **Größere UX-Umbauten** als Anforderungen: seit
-  dem Review vom 2026-12-20 weitere Ideen
-  (A-12 bis A-14, A-16 bis A-21) — siehe
+  dem Review vom 2026-12-20 ausgearbeitet: „Standort zuerst"
+  ([`docs/anforderungen/A-12`](docs/anforderungen/A-12-standort-zuerst.md)),
+  dazu weitere Ideen (A-13, A-14, A-16 bis A-21) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht
