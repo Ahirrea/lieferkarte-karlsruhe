@@ -13,7 +13,7 @@ class StandortTest(unittest.TestCase):
         with open(os.path.join(WEB, "index.html"), encoding="utf-8") as fh:
             html = fh.read()
         # Kommentare nennen die verbotenen Namen, deshalb nur der Code.
-        cls.code = re.sub(r"^\s*//.*$|/\*.*?\*/|<!--.*?-->", "", html, flags=re.M | re.S)
+        cls.code = re.sub(r"^[ \t]*//[^\n]*$|/\*.*?\*/|<!--.*?-->", "", html, flags=re.M | re.S)
 
     def test_geortet_wird_nur_in_locate_me(self):
         self.assertEqual(self.code.count("getCurrentPosition("), 1)
