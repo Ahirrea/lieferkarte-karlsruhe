@@ -312,6 +312,14 @@ class FrontendSchnittstelleTest(unittest.TestCase):
         self.assertTrue(f'"{scanner.NOTE_PREFIX}"' in self.html,
                         "NOTE_PREFIX fehlt als Zeichenkette in web/index.html")
 
+    def test_schalter_ist_aus_bis_zur_ankuendigung(self):
+        """A-9 geht erst live, wenn der Meldeweg im OSM-Forum angekündigt ist.
+
+        Wer den Schalter einschaltet, ändert diesen Test bewusst mit.
+        """
+        self.assertEqual(re.findall(r"const NOTIZ_FRAGE_AKTIV = (\w+);", self.html),
+                         ["false"])
+
     def test_seite_sendet_nichts_an_openstreetmap(self):
         """ADR-018: kein Aufruf der OSM-API aus der Seite, kein Speicher."""
         for verboten in ("api.openstreetmap.org", "XMLHttpRequest", "sendBeacon"):

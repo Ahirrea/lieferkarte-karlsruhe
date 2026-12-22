@@ -1988,6 +1988,12 @@
     // erkennt er die Notiz wieder. Gemeinsamer Testfall:
     // tests/notiz_beispiel.json.
     const NOTIZ_PRAEFIX = "Lieferkarte Karlsruhe –";
+    // Schalter für A-9: Solange er aus ist, gibt es weder die Frage im Popup
+    // noch „Schon gemeldet" noch den Fortschrittskasten – das Popup sieht aus
+    // wie vor A-9. Erst einschalten, wenn der Meldeweg im Karlsruher OSM-Forum
+    // angekündigt ist (docs/BACKLOG.md, „Ohne Code – Community"). Die
+    // Meldezeile „Falsche Angabe melden" gab es schon vorher; sie bleibt.
+    const NOTIZ_FRAGE_AKTIV = false;
     const notizWer = r => `„${r.name}“ (${r.placeId})`;
     const NOTIZ_AUSSAGEN = {
       delivery: { ja: ["liefert nach Hause", "delivery=yes"],
@@ -2056,6 +2062,7 @@
     // nicht, und keine Antwort ändert einen Zustand: „unbekannt" bleibt, bis
     // das Tag in OpenStreetMap steht (ADR-007, ADR-018).
     function frageHtml(r) {
+      if (!NOTIZ_FRAGE_AKTIV) return "";
       const feld = r.delivery == null ? "delivery" : r.takeaway == null ? "takeaway" : null;
       if (!feld) return "";
       if (r.businessStatus && r.businessStatus !== "OPERATIONAL") return "";
@@ -2252,7 +2259,7 @@
     // Daten (F6); ohne Daten entfällt der Kasten.
     function fortschrittHtml() {
       const n = restaurants.length;
-      if (!n) return "";
+      if (!n || !NOTIZ_FRAGE_AKTIV) return "";
       const bekannt = restaurants.filter(r => r.delivery != null).length;
       const rest = n - bekannt;
       const titel = `Lieferung: bei ${bekannt} von ${n} Restaurants bekannt (${prozent(bekannt, n)})`;

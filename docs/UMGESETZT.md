@@ -983,7 +983,7 @@ abgenommen. `CACHE_VERSION` → `v17`.
 **Nicht mit echten Daten bestätigt:** wie echte Telefonnummern im Knopf aussehen. Sie
 kommen erst mit dem nächsten Scan (geplant 27.12.2026).
 
-## Datenpflege per OSM-Notiz 🚧 *gebaut, noch nicht live*
+## Datenpflege per OSM-Notiz 🚧 *gebaut, per Schalter aus*
 
 **Was:** Steht bei einem Restaurant nicht, ob es liefert, fragt das Popup unter dem
 Kennzeichen: „Liefert dieses Restaurant? Ja / Nein", danach freiwillig „Und
@@ -1018,11 +1018,16 @@ acht Antwort-Kombinationen, Zwischenablage, Kopierfehler, Tab-Folge, und im
 Netzwerkprotokoll geht nur der geöffnete Tab an `openstreetmap.org`. Screenshots
 vor dieser Doku abgenommen. `CACHE_VERSION` → `v18`.
 
-**Nicht bestätigt:** das OSM-Formular selbst (Marker mit `?lat=&lon=`, Einfügen am
-Handy) und die echte Notiz-Abfrage, beides aus der Web-Session gesperrt. Dass die
+**Nicht bestätigt:** die echte Notiz-Abfrage, aus der Web-Session gesperrt. Dass die
 Volltextsuche den Präfix findet, ist aus dem Quellcode der OSM-Website abgeleitet;
 der Scanner filtert deshalb zusätzlich selbst. **Es wurde keine Notiz abgesendet.**
 
-**Noch offen, bevor es live geht:** Die Produktverantwortung öffnet das
-OSM-Formular einmal von Hand, ohne abzusenden, und kündigt den Meldeweg im
-Karlsruher OSM-Forum an ([Backlog](./BACKLOG.md), „Ohne Code – Community").
+**Schalter:** `NOTIZ_FRAGE_AKTIV` in `web/index.html` steht auf `false`. Frage,
+„Schon gemeldet" und Fortschrittskasten erscheinen nicht; die Meldezeile und die
+Notiz-Abfrage im Wochenscan laufen. Das OSM-Formular hat die
+Produktverantwortung am 2026-12-22 von Hand geprüft.
+
+**Noch offen, bevor eingeschaltet wird:** Die Produktverantwortung kündigt den
+Meldeweg im Karlsruher OSM-Forum an ([Backlog](./BACKLOG.md), „Ohne Code –
+Community"). Danach: Schalter auf `true`, Test mitziehen, `CACHE_VERSION`
+hochzählen.

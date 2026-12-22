@@ -544,7 +544,8 @@ Aufgaben der Produktverantwortung, die niemand programmieren kann. Abgetrennt
 aus [A-9](./anforderungen/A-9-datenpflege-per-osm-notiz.md) am 2026-12-22.
 
 - [ ] **Meldeweg im Karlsruher OSM-Forum ankündigen** – *Bedingung für den
-  Livegang von A-9.* Inhalt: was die Lieferkarte ist, dass Notizen mit
+  Livegang von A-9.* Am 2026-12-22 zurückgestellt; bis dahin ist die Frage per
+  Schalter aus (`NOTIZ_FRAGE_AKTIV` in `web/index.html`). Danach einschalten. Inhalt: was die Lieferkarte ist, dass Notizen mit
   „Lieferkarte Karlsruhe –“ beginnen und die OSM-Kennung samt gewünschtem Tag
   nennen, dass ein Mensch jede Notiz selbst im OSM-Formular absendet, und wohin
   man sich wenden kann, wenn die Notizen stören. Rückmeldungen von dort können

@@ -544,11 +544,13 @@ und synthetische Daten)
 - [x] Screenshots mit echtem Leaflet (Handy und Desktop) von der
       Produktverantwortung abgenommen, **bevor** die Doku nachgezogen wird
       (2026-12-22).
-- [ ] Die Produktverantwortung hat das OSM-Formular einmal von Hand geöffnet
+- [x] Die Produktverantwortung hat das OSM-Formular einmal von Hand geöffnet
       (Marker sitzt auf dem Restaurant, Einfügen klappt), **ohne abzusenden**.
+      *Bestätigt am 2026-12-22.*
 - [ ] Die Produktverantwortung hat den Meldeweg im Karlsruher OSM-Forum
       angekündigt (Präfix, Textmuster, Ansprechweg). **Vorher geht A-9 nicht
-      live.**
+      live.** *Zurückgestellt am 2026-12-22; bis dahin ist die Frage per
+      Schalter aus (`NOTIZ_FRAGE_AKTIV = false`, siehe „Umgesetzt“).*
 - [ ] Doku nachgezogen (Liste oben), ADR-018 `akzeptiert` an beiden Stellen,
       Status in der Übersicht 🏁. *Doku und ADR-018 sind erledigt; der Status
       bleibt 🚧, bis die beiden Zeilen darüber abgehakt sind.*
@@ -573,8 +575,36 @@ und synthetische Daten)
 
 ## Umgesetzt am 2026-12-22
 
-Gebaut auf dem Branch `claude/a-9-osm-notiz`, **nicht live**: `main` bleibt
-unberührt, bis die zwei offenen Zeilen der Definition of Done erledigt sind.
+Gebaut auf dem Branch `claude/a-9-osm-notiz`, **nicht live**: Die Frage ist per
+Schalter ausgeschaltet, bis der Meldeweg im Karlsruher OSM-Forum angekündigt
+ist.
+
+**Schalter `NOTIZ_FRAGE_AKTIV`** (Entscheidung der Produktverantwortung vom
+2026-12-22: Die Ankündigung im Forum wird zurückgestellt, das Feature soll
+vorerst deaktiviert sein.)
+
+- Eine Konstante in `web/index.html`, Stand `false`. Aus heißt: keine Frage,
+  kein „Schon gemeldet“, kein Fortschrittskasten. Das Popup sieht aus wie vor
+  A-9 (250 px am Handy), `faktenHtml()` und das Kennzeichen „unbekannt“ sind
+  unberührt.
+- Eine Konstante im Code und kein URL-Parameter: Mit einem Parameter wäre der
+  Meldeweg für jeden mit dem Link offen, also doch live.
+- **Bleibt an, weil es das schon vor A-9 gab oder nichts nach außen zeigt:**
+  die Meldezeile „⚑ Falsche Angabe melden“ (jetzt mit Kennung, genauem Marker
+  und Fehlersatz beim Kopieren) und die Notiz-Abfrage im Wochenscan. Die Abfrage
+  liest nur; läuft sie schon vor dem Einschalten, ist sie beim Livegang mit
+  echten Antworten der OSM-API bestätigt.
+- Mit dem Schalter auf `false` darf der Branch auf `main`. **Einschalten** ist
+  der Livegang und braucht die Ankündigung: Konstante auf `true`, den Test
+  `test_schalter_ist_aus_bis_zur_ankuendigung` mitziehen, `CACHE_VERSION`
+  hochzählen.
+- Geprüft in beiden Stellungen: aus → 0 Fragen in 888 Popups, kein Kasten,
+  Meldezeile kopiert, keine Anfrage der Seite an OSM; an → alle 113
+  Browser-Prüfungen wie zuvor.
+- *Ungenau, solange der Schalter aus ist:* `DATENSCHUTZ.md`,
+  `web/datenschutz.html` und der Abschnitt „Fehler melden?“ im README
+  beschreiben die Frage schon. Sie versprechen nichts Falsches über Daten, nennen
+  aber etwas, das man noch nicht sieht.
 
 **Von der Umsetzung festgelegt**
 

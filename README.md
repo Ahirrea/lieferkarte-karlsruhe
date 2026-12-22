@@ -216,7 +216,7 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
 - [ ] **Datenpflege per OSM-Notiz** – das Popup fragt „Liefert dieses
   Restaurant? Ja / Nein", baut daraus eine genaue Notiz und öffnet das
   OSM-Formular; die Seite sendet nie selbst, der Wochenscan liest die offenen
-  Notizen mit („schon gemeldet"). Gebaut am 2026-12-22, **noch nicht live**:
+  Notizen mit („schon gemeldet"). Gebaut am 2026-12-22, **per Schalter noch aus**:
   Vorher wird der Meldeweg im Karlsruher OSM-Forum angekündigt
   ([`docs/anforderungen/A-9`](docs/anforderungen/A-9-datenpflege-per-osm-notiz.md),
   [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
