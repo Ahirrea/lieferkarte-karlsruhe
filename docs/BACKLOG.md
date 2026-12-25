@@ -137,9 +137,11 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   das `aria-label` aus R4 mitziehen. Die eigentliche Lösung, Stadtteile, steht
   als [A-13](./anforderungen/A-13-stadtteil-als-startpunkt.md) bereit; wird A-13
   gebaut, ist F5 miterledigt.
-- [ ] **R14 – `alert()` für Geolocation-Fehler ersetzen.** `locateMe()` nutzt
+- [x] **R14 – `alert()` für Geolocation-Fehler ersetzen.** `locateMe()` nutzt
   zwei `alert()` (`web/index.html:899` und `:912`); der Banner-Mechanismus
   (`showBanner`) existiert bereits.
+  **Erledigt am 2026-12-22** mit [A-12](./anforderungen/A-12-standort-zuerst.md):
+  Die Meldung steht in der Ergebniskarte, nicht im Banner.
 - [ ] **R8 – Der Pitch verschwindet nach dem Laden.** `$meta` wird von
   „Restaurants mit eigenem Lieferservice – direkt bestellen, ohne
   Provisions-Plattformen" auf „883 Restaurants · zuletzt aktualisiert am …"
