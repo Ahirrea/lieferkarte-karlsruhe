@@ -135,14 +135,65 @@
       align-items: center;
       margin-top: 0.5rem;
     }
+    .controls .suchfeld { flex: 1 1 200px; min-width: 140px; position: relative; }
+    .suchzeile { position: relative; }
     .controls input[type="search"] {
-      flex: 1 1 200px;
-      min-width: 140px;
+      display: block;
+      width: 100%;
       padding: 0.45rem 0.6rem;
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 0.9rem;
     }
+    /* Ein gewählter Ort steht als Name im Feld (A-13). Das ✕ ist ein eigener
+       Knopf, weil nicht jeder Browser eins in Suchfelder zeichnet. */
+    .controls input.mit-ort { padding-right: 44px; font-weight: 600; text-overflow: ellipsis; }
+    #search.mit-ort::-webkit-search-cancel-button { display: none; }
+    .controls #ortWeg {
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .controls #ortWeg[hidden], #vorschlaege[hidden] { display: none; }
+    #vorschlaege {
+      position: absolute;
+      z-index: 1100;               /* über Karte, Knöpfen und Sheets */
+      top: calc(100% + 0.35rem); left: 0;
+      width: max(100%, 21rem);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--schatten-stark);
+      overflow: hidden;
+    }
+    #vorschlaege li {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-height: 52px;
+      padding: 0.4rem 0.8rem;
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+    }
+    #vorschlaege li:first-child { border-top: 0; }
+    #vorschlaege li:hover { background: var(--flaeche-hover); }
+    /* Die Markierung der Pfeiltasten: Fläche und Rand, nicht nur Farbe. */
+    #vorschlaege li[aria-selected="true"] {
+      background: var(--aktion-schwach);
+      box-shadow: inset 3px 0 0 var(--aktion);
+    }
+    #vorschlaege b { display: block; font-size: 0.95rem; overflow-wrap: anywhere; }
+    #vorschlaege small { display: block; font-size: 0.8rem; color: var(--muted); }
+
     /* Filter-Chips statt Checkboxen: ein Tipp pro Filter, der aktive Zustand
        ist ohne Häkchen erkennbar (Farbe + aria-pressed für Screenreader). */
     .controls .chip {
@@ -203,13 +254,13 @@
     #map { flex: 1 1 auto; position: relative; isolation: isolate; }
 
     /* --- Änderungs-Feed („Diese Woche neu …") --- */
-    #feed[hidden] { display: none; }
+    #feed[hidden], #orte[hidden] { display: none; }
     /* Auf dem Desktop endet das Panel **oberhalb** von #mapControls (F1):
        vorher lag „📍 In meiner Nähe" (z-index 930) mit seiner ganzen Fläche
        über der unteren rechten Ecke des offenen Feeds. --knoepfe-h und
        --karte-oben misst measureChrome(); die Höhe begrenzt sich so, dass das
        Panel auch bei niedrigem Fenster nicht unter die Kopfzeile wächst. */
-    #feed {
+    #feed, #orte {
       position: fixed;
       z-index: 900;            /* über den Leaflet-Panes/Controls */
       --feed-unten: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem
@@ -677,6 +728,7 @@
     #filterPanel .sheet-head,
     #filterPanel .filter-hint,
     #feed .sheet-grip,
+    #orte .sheet-grip,
     .nur-schmal-block { display: none; }
 
     /* ---- Ergebnisliste (A-2): Teile, die beide Pfade teilen ----
@@ -841,6 +893,7 @@
        Desktop-Regel oben (none) bzw. die Media-Query unten (flex). */
     #filterPanel .sheet-grip,
     #feed .sheet-grip,
+    #orte .sheet-grip,
     #liste .sheet-grip {
       flex: 0 0 auto;
       align-items: center;
@@ -883,6 +936,48 @@
     }
     #mapControls.gross #nearMe:hover { background: var(--aktion-hover); }
     #mapControls.gross #nearMe .btn-text { display: inline; }
+    #mapControls button#ortKnopf { display: none; }
+    #mapControls.gross button#ortKnopf:not([hidden]) {
+      display: inline-flex;
+      padding: 0 1rem;
+      color: var(--aktion);
+      font-weight: 600;
+    }
+    /* Zwei Spalten, damit 27 Stadtteile ohne langes Scrollen zu finden sind. */
+    #orte .orte-text { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+    #orte h3 { margin: 0.8rem 0 0.4rem; font-size: 0.82rem; color: var(--muted); }
+    #orte .orte-gitter {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #orte .ort {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      padding: 0.3rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+    }
+    #orte .ort:hover { background: var(--flaeche-hover); }
+    #orte .ort-name { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+    #orte .ort-zahl { font-weight: 700; }
+    #orte .ort-zahl.keine { font-weight: 400; color: var(--muted); }
+    #orte .ort:focus-visible { outline: 2px solid var(--aktion); outline-offset: 1px; }
     /* Die Ergebniskarte ist wie jedes Overlay ein Geschwister von #map. Sie
        steht auf neutraler Fläche: Grün hieße hier „liefert" (ADR-009). */
     #nahe[hidden], #nahe #naheListe[hidden], #nahe #naheKlein[hidden] { display: none; }
@@ -1006,7 +1101,7 @@
       /* Drei Elemente, deckend, je ≥ 44 px. Die Zeile ist fest auf diese drei
          – neue Bedienelemente gehören ins Sheet, nicht hierher. Genau daran
          ist der alte Header gescheitert (ADR-008). */
-      .controls > input[type="search"],
+      .controls input[type="search"],
       .controls > #filterToggle,
       .controls > #feedToggle {
         pointer-events: auto;
@@ -1022,11 +1117,23 @@
          intrinsische Feldbreite (~211 px bei size=20) – zusammen mit den
          beiden Knöpfen sprengt das die Zeile schon bei 393 px, und die
          Bedienzeile wäre wieder zweizeilig. */
-      .controls > input[type="search"] {
+      .controls > .suchfeld {
         flex: 1 1 8rem;
         min-width: 8rem;
+        position: static;          /* die Vorschläge gehen über die ganze Breite */
+      }
+      .controls input[type="search"] {
         padding: 0 0.9rem;
         text-overflow: ellipsis;   /* langer Suchtext bleibt in seiner Pille */
+      }
+      .controls input.mit-ort { padding-right: 40px; }
+      .controls #ortWeg { pointer-events: auto; }
+      #vorschlaege {
+        pointer-events: auto;
+        top: calc(100% - 0.4rem);
+        left: calc(0.75rem + env(safe-area-inset-left, 0px));
+        right: calc(0.75rem + env(safe-area-inset-right, 0px));
+        width: auto;
       }
       .controls > #filterToggle,
       .controls > #feedToggle {
@@ -1071,7 +1178,8 @@
       /* --nahe-h: Höhe der offenen Ergebniskarte (A-12), sonst 0. */
       #mapControls { bottom: calc(var(--footer-h, 2.5rem) + var(--attribution-h) + 0.5rem + var(--nahe-h, 0px)); }
       #mapControls.gross { left: calc(0.75rem + env(safe-area-inset-left, 0px)); }
-      #mapControls.gross #nearMe { width: 100%; }
+      #mapControls.gross #nearMe,
+      #mapControls.gross button#ortKnopf { width: 100%; }
       #mapControls button { padding: 0; }
       #mapControls .btn-text { display: none; }
 
@@ -1096,6 +1204,7 @@
 
       #filterPanel,
       #feed,
+      #orte,
       #liste {
         position: fixed;
         z-index: 1000;
@@ -1123,6 +1232,7 @@
          – das `hidden`-Attribut bleibt die Quelle der Wahrheit im JS. */
       #filterPanel[hidden],
       #feed[hidden],
+      #orte[hidden],
       #liste[hidden] {
         display: flex;
         transform: translateY(100%);
@@ -1132,18 +1242,21 @@
       /* Während des Wischens führt das JS die Bewegung – ohne Nachlauf. */
       #filterPanel.sheet-dragging,
       #feed.sheet-dragging,
+      #orte.sheet-dragging,
       #liste.sheet-dragging { transition: none; }
 
       /* Die Selektoren tragen #filterPanel/#feed, weil die Desktop-Regeln
          oben dieselbe Spezifität haben – ohne ID gewönne dort `contents`. */
       #filterPanel .sheet-grip,
       #feed .sheet-grip,
+      #orte .sheet-grip,
       #liste .sheet-grip { display: flex; }
       #liste .liste-head { display: flex; padding: 0 0.5rem 0.5rem 0.9rem; touch-action: none; }
       #liste .liste-head h2 { font-size: 1rem; }
       #liste .liste-body { display: block; }
       #filterPanel .sheet-head,
-      #feed .feed-head {
+      #feed .feed-head,
+      #orte .feed-head {
         flex: 0 0 auto;
         display: flex;
         align-items: center;
@@ -1156,7 +1269,8 @@
       .sheet-head h2, .feed-head h2 { font-size: 1rem; margin: 0; white-space: nowrap; }
       .sheet-count, .feed-head .range { font-size: 0.72rem; color: var(--muted); }
       #filterPanel .sheet-close,
-      #feed .feed-close {
+      #feed .feed-close,
+      #orte .feed-close {
         margin-left: auto;
         min-width: 44px;
         min-height: 44px;
@@ -1171,9 +1285,11 @@
         color: var(--muted);
       }
       #filterPanel .sheet-close:hover,
-      #feed .feed-close:hover { background: var(--flaeche-hover); }
+      #feed .feed-close:hover,
+      #orte .feed-close:hover { background: var(--flaeche-hover); }
       #filterPanel .sheet-body,
-      #feed .feed-body {
+      #feed .feed-body,
+      #orte .feed-body {
         display: block;
         flex: 1 1 auto;
         overflow-y: auto;
@@ -1237,13 +1353,14 @@
     /* Bewegung aus: die Sheets erscheinen ohne Nachlauf (die Position ändert
        sich, nur die Animation entfällt). */
     @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-      #filterPanel, #feed, #liste,
-      #filterPanel[hidden], #feed[hidden], #liste[hidden] { transition-duration: 0s; }
+      #filterPanel, #feed, #orte, #liste,
+      #filterPanel[hidden], #feed[hidden], #orte[hidden], #liste[hidden] { transition-duration: 0s; }
     }
 
     /* Fokus muss über beliebigen Kartenkacheln sichtbar bleiben – über dem
        Overlay ist der Ring die einzige Orientierung. */
-    .controls > input[type="search"]:focus-visible,
+    .controls input[type="search"]:focus-visible,
+    .controls #ortWeg:focus-visible,
     .controls > button:focus-visible,
     #mapControls button:focus-visible,
     .sheet-grip:focus-visible,
@@ -1274,8 +1391,19 @@
     <h1>🍽️ Lieferkarte <span class="accent">Karlsruhe</span></h1>
     <div class="sub" id="meta">Restaurants mit eigenem Lieferservice – direkt bestellen, ohne Provisions-Plattformen.</div>
     <div class="controls">
-      <input type="search" id="search" placeholder="Restaurant oder Adresse suchen …"
-             aria-label="Restaurant oder Adresse suchen" autocomplete="off">
+      <!-- Ein Element der Bedienzeile (ADR-008): Feld, ✕ für den gewählten
+           Ort und die Vorschläge darunter gehören zusammen (A-13). Den
+           Platzhalter setzt sucheBeschriften(), sobald die Orte da sind. -->
+      <div class="suchfeld">
+        <div class="suchzeile">
+          <input type="search" id="search" placeholder="Name oder Straße"
+                 aria-label="Suchen: Name oder Straße" autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="vorschlaege">
+          <button type="button" id="ortWeg" aria-label="Ortswahl aufheben" hidden>✕</button>
+        </div>
+        <ul id="vorschlaege" role="listbox" aria-label="Vorschläge" hidden></ul>
+      </div>
       <!-- Nur unter 640 px: öffnet das Filter-Sheet und trägt die Trefferzahl
            nach außen, damit „0 von 883" ohne Öffnen sichtbar ist (ADR-007). -->
       <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterPanel" hidden>
@@ -1408,6 +1536,8 @@
     <button id="nearMe" type="button" aria-label="Restaurants in meiner Nähe zeigen" title="In meiner Nähe">
       <span aria-hidden="true">📍</span><span class="btn-text"> In meiner Nähe</span>
     </button>
+    <!-- A-13: nur zusammen mit dem großen 📍 zu sehen. -->
+    <button id="ortKnopf" type="button" aria-expanded="false" aria-controls="orte" hidden>oder Stadtteil wählen</button>
   </div>
 
   <!-- Ergebnis von „📍" (A-12). Entfernung ist Luftlinie, Liefergebiete kennt
@@ -1420,6 +1550,18 @@
     <button type="button" class="nahe-zu" id="naheZu" aria-label="Ergebnis schließen">✕</button>
   </section>
   <div id="naheStatus" role="status"></div>
+
+  <!-- Ortswahl (A-13). Der Ort ist ein Startpunkt, kein Filter, und sagt
+       nur, wo ein Restaurant liegt – kein Text hier darf eine Lieferung in
+       den Ort zusagen. -->
+  <aside id="orte" hidden aria-labelledby="orteTitle">
+    <button type="button" class="sheet-grip" data-sheet-close="orte" aria-label="Ortswahl schließen"><span></span></button>
+    <div class="feed-head sheet-head">
+      <h2 id="orteTitle" tabindex="-1">Wo bist du?</h2>
+      <button class="feed-close sheet-close" data-sheet-close="orte" type="button" aria-label="Ortswahl schließen">✕</button>
+    </div>
+    <div class="feed-body" id="orteBody"></div>
+  </aside>
 
   <aside id="feed" hidden aria-labelledby="feedTitle">
     <button type="button" class="sheet-grip" data-sheet-close="feed" aria-label="Feed schließen"><span></span></button>
@@ -1464,6 +1606,13 @@
     // Zählt die Liste ab dem Standort statt ab der Kartenmitte? Gilt, bis
     // jemand die Karte selbst bewegt.
     let listeAbOrt = false;
+    // Gewählter Stadtteil oder Nachbarort (A-13), ein Eintrag aus `orte`. Er
+    // ist ein Startpunkt und **kein** Filter: passt() kennt ihn nicht. Gilt,
+    // bis man ihn löscht, einen anderen wählt oder „📍" ortet.
+    let orte = [];
+    let ortWahl = null;
+    // Von hier aus wird gemessen: gewählter Ort oder eigener Standort.
+    const bezugsort = () => ortWahl || meinOrt;
 
     const $search = document.getElementById("search");
     const $fDelivery = document.getElementById("fDelivery");
@@ -1513,6 +1662,11 @@
     const $naheKlein = document.getElementById("naheKlein");
     const $naheListe = document.getElementById("naheListe");
     const $naheStatus = document.getElementById("naheStatus");
+    const $ortWeg = document.getElementById("ortWeg");
+    const $ortKnopf = document.getElementById("ortKnopf");
+    const $orte = document.getElementById("orte");
+    const $orteBody = document.getElementById("orteBody");
+    const $vorschlaege = document.getElementById("vorschlaege");
 
     // Zwei Layout-Pfade: unter 640 px liegt die Bedienung als Overlay über der
     // Karte, darüber bleibt der bisherige Aufbau (ADR-008). Jede UI-Änderung
@@ -1557,7 +1711,11 @@
       // übrigen Kartenknöpfe nach oben; auf dem Desktop ist Platz daneben.
       const hoehe = (el, an) => an && isNarrow() ? Math.ceil(el.getBoundingClientRect().height) + 8 + "px" : "0px";
       root.setProperty("--nahe-h", hoehe($nahe, !$nahe.hidden));
-      root.setProperty("--gross-h", hoehe($nearMe, $mapControls.classList.contains("gross")));
+      // Beide Knöpfe messen (A-13), sonst verdeckt der zweite den Zoom.
+      const grossH = [$nearMe, $ortKnopf].map(el => el.getBoundingClientRect().height)
+        .reduce((summe, h) => summe + (h ? Math.ceil(h) + 8 : 0), 0);
+      root.setProperty("--gross-h",
+        isNarrow() && $mapControls.classList.contains("gross") ? grossH + "px" : "0px");
       // Breite des offenen Listen-Panels (A-2): #mapControls und #feed sind
       // rechts verankert und rücken um genau diese Breite nach links, damit
       // sie über der Karte liegen und nicht über der Liste. Unter 640 px ist
@@ -2592,6 +2750,8 @@
                 head: document.getElementById("feedTitle") },
       liste:  { name: "liste",  el: $liste,       toggle: $listeToggle,
                 head: document.getElementById("listeTitle") },
+      orte:   { name: "orte",   el: $orte,        toggle: $ortKnopf,
+                head: document.getElementById("orteTitle") },
     };
     let openSheetName = null;
     // Über 640 px ist die Liste kein Sheet, sondern ein Panel mit eigenem
@@ -2602,6 +2762,7 @@
     // Nur eines gleichzeitig. `null` schließt alle.
     function openSheet(name) {
       if (name) { knopfKlein(); naheZu(false); }
+      if (name === "orte") renderOrte();
       for (const s of Object.values(SHEETS)) {
         const on = s.name === name;
         if (!isNarrow()) {
@@ -2643,7 +2804,8 @@
       if (name && openSheetName !== name) return;
       const s = openSheetName ? SHEETS[openSheetName] : null;
       openSheet(null);
-      if (s && refocus) s.toggle.focus();
+      // „oder Stadtteil wählen" verschwindet beim Öffnen – dann der 📍 daneben.
+      if (s && refocus) (s.toggle.getClientRects().length ? s.toggle : $nearMe).focus();
     }
 
     function toggleSheet(name) {
@@ -2753,6 +2915,7 @@
         if (hadFocus) $fDelivery.focus();
       }
       naheListeKnopf();
+      sucheBeschriften();
       measureChrome();
       // Die Kartenbreite hat sich mit dem Panel geändert.
       map.invalidateSize();
@@ -2795,10 +2958,16 @@
       };
     }
 
+    // Der Suchtext. Ein gewählter Ort steht im selben Feld, ist aber keiner:
+    // „Durlach" fände sonst wieder die Durlacher Allee (A-13).
+    function suchtext() {
+      return ortWahl ? "" : $search.value.trim();
+    }
+
     function anyFilterActive() {
       const f = currentFilters();
       return f.delivery || f.takeaway || f.open || f.spaet ||
-             !!$cuisine.value || !!$search.value.trim();
+             !!$cuisine.value || !!suchtext();
     }
 
     // Alles zurück auf „nichts gefiltert" – bewusst *nicht* auf die Defaults,
@@ -2809,7 +2978,7 @@
       setChip($fOpen, false);
       setChip($fSpaet, false);
       $cuisine.value = "";
-      $search.value = "";
+      if (!ortWahl) $search.value = "";   // der Ort ist kein Filter
       render();
     }
 
@@ -2832,7 +3001,7 @@
       return {
         f: currentFilters(),
         cuisine: $cuisine.value,
-        q: $search.value.trim().toLowerCase(),
+        q: suchtext().toLowerCase(),
         at,
         spaetAt: spaetZeitpunkt(at),
       };
@@ -3026,8 +3195,9 @@
       $listeLeer.hidden = true;
 
       // Nach „📍" zählt der eigene Standort: er liegt wegen der Ergebniskarte
-      // nicht genau in der Kartenmitte (A-12).
-      const c = listeAbOrt ? meinOrt : map.getCenter();
+      // nicht genau in der Kartenmitte (A-12). Ein gewählter Ort zählt, bis er
+      // gelöscht wird – er steht sichtbar im Suchfeld (A-13).
+      const c = ortWahl || (listeAbOrt ? meinOrt : map.getCenter());
       const mitte = { lat: c.lat, lng: c.lng };
       const sortiert = listeTreffer
         .map(r => ({ r, km: entfernungKm(mitte, r) }))
@@ -3038,7 +3208,7 @@
         $listeHinweis.textContent =
           `Die ${LISTE_MAX} nächstgelegenen von ${sortiert.length} Treffern – die übrigen ` +
           `liegen weiter als ${fmtRadius(zeigen[zeigen.length - 1].km)} von ` +
-          `${listeAbOrt ? "deinem Standort" : "der Kartenmitte"} entfernt.`;
+          `${ortWahl ? "der Ortsmitte" : listeAbOrt ? "deinem Standort" : "der Kartenmitte"} entfernt.`;
         $listeHinweis.hidden = false;
       } else {
         $listeHinweis.hidden = true;
@@ -3094,7 +3264,7 @@
     function nonDefaultFilters() {
       const f = currentFilters();
       return FILTER_CHIP_KEYS.some(k => f[k] !== FILTER_DEFAULTS[k]) ||
-             !!$cuisine.value || !!$search.value.trim();
+             !!$cuisine.value || !!suchtext();
     }
 
     // Die aktiven Filter als lesbare Aufzählung („Lieferung und Jetzt
@@ -3134,7 +3304,7 @@
         return;
       }
       const f = lage.f;
-      const qRaw = $search.value.trim();
+      const qRaw = suchtext();
       const filterNames = activeFilterNames();
       let text, button, mode;
       // Ist „Nach 22 Uhr offen" (A-15) der Grund, sagt der Leerzustand das
@@ -3383,17 +3553,21 @@
     // Popup auf: Pin, Liste oder Feed. Die Ergebniskarte läge darüber.
     map.on("popupopen", () => { knopfKlein(); naheZu(false); });
 
+    // Der Knopf in der Ergebniskarte öffnet die Liste – oder, wenn der Standort
+    // fehlt, die Ortswahl (A-13).
+    let naheZiel = "liste";
     function naheListeKnopf() {
-      $naheListe.hidden = listeSichtbar();
+      $naheListe.hidden = naheZiel === "liste" && listeSichtbar();
     }
 
-    function naheZeigen(art, titel, text, klein, listenText) {
+    function naheZeigen(art, titel, text, klein, knopfText, ziel = "liste") {
       naheArt = art;
+      naheZiel = ziel;
       $naheTitel.textContent = titel;
       $naheText.innerHTML = text;
       $naheKlein.textContent = klein;
       $naheKlein.hidden = !klein;
-      $naheListe.textContent = "☰ " + listenText;
+      $naheListe.textContent = (ziel === "liste" ? "☰ " : "📍 ") + knopfText;
       naheListeKnopf();
       $nahe.hidden = false;
       measureChrome();
@@ -3407,12 +3581,14 @@
       if (fokus) $nearMe.focus({ preventScroll: true });
     }
 
-    // Treffer ab dem Standort, nächste zuerst – dieselben, die render() für
+    // Treffer ab Standort oder gewähltem Ort, nächste zuerst – dieselben, die render() für
     // Karte und Liste ausgewählt hat, keine zweite Filterlogik (ADR-013).
     function trefferAbOrt() {
-      return listeTreffer.map(r => ({ r, km: entfernungKm(meinOrt, r) }))
+      return listeTreffer.map(r => ({ r, km: entfernungKm(bezugsort(), r) }))
         .sort((a, b) => a.km - b.km);
     }
+
+    const fest = t => t.replace(/ (?=k?m$)/, "\u00a0");
 
     // Setzt die Texte der Ergebniskarte; `neu` öffnet sie, sonst wird nur eine
     // offene nachgerechnet (Filterwechsel).
@@ -3421,6 +3597,7 @@
       const nah = trefferAbOrt();
       // Niemand liefert: dann spricht der Leerzustand (A-11), nicht zwei Texte.
       if (!nah.length) { naheZu(false); return; }
+      if (ortWahl) { ortErgebnis(nah); return; }
       const f = currentFilters();
       const bis = km => nah.filter(x => x.km <= km).length;
       // Kleinster Umkreis mit drei Treffern; gibt es keine drei, der kleinste,
@@ -3430,7 +3607,6 @@
       const n = bis(ring);
       const was = !(f.delivery && f.open) ? "Treffer"
         : n === 1 ? "Restaurant, das jetzt liefert" : "Restaurants, die jetzt liefern";
-      const fest = t => t.replace(/ (?=k?m$)/, "\u00a0");
       const titel = n
         ? `${n} ${was}, höchstens ${ring}\u00a0km entfernt`
         : `Im Umkreis von ${NAHE_MAX_KM}\u00a0km ist gerade keiner dabei`;
@@ -3459,10 +3635,10 @@
         !hindernisse.some(h => p.x + 14 > h.l && p.x - 14 < h.r && p.y + 2 > h.o && p.y - 43 < h.u);
       let zoom = ziele.length ? 15 : 14;
       for (; zoom > 9; zoom--) {
-        const ich = map.project(meinOrt, zoom);
+        const ich = map.project(bezugsort(), zoom);
         if (ziele.every(r => frei(map.project([r.lat, r.lng], zoom).subtract(ich).add(mitte)))) break;
       }
-      const c = map.project(meinOrt, zoom).add(groesse.divideBy(2)).subtract(mitte);
+      const c = map.project(bezugsort(), zoom).add(groesse.divideBy(2)).subtract(mitte);
       map.setView(map.unproject(c, zoom), zoom);
     }
 
@@ -3494,6 +3670,12 @@
           "Die Karte zeigt weiter Karlsruhe und Umgebung.", "");
         return;
       }
+      // Der echte Standort ersetzt die Ortswahl.
+      if (ortWahl) {
+        ortLoesen();
+        $search.value = "";
+        writeUrlState();
+      }
       listeAbOrt = true;
       listeSortierSperre = false;
       standortPunkt();
@@ -3507,17 +3689,20 @@
       if (!$nahe.hidden && !sheetOffen) $naheTitel.focus({ preventScroll: true });
     }
 
-    function naheMelden(titel, text, klein) {
+    function naheMelden(titel, text, klein, knopfText = "Liste öffnen", ziel = "liste") {
       if (isNarrow() && openSheetName) closeSheet(openSheetName, false);
-      naheZeigen("meldung", titel, esc(text), klein, "Liste öffnen");
+      naheZeigen("meldung", titel, esc(text), klein, knopfText, ziel);
       $naheTitel.focus({ preventScroll: true });
     }
 
     function ortungFehler(err) {
       const abgelehnt = !!err && err.code === 1;
       naheMelden(abgelehnt ? "Kein Standort – geht auch ohne" : "Standort nicht gefunden",
-        "Schieb die Karte dorthin, wo du bist. Die Liste sortiert dann ab der Kartenmitte.",
-        abgelehnt ? "Erlauben kannst du den Standort in den Einstellungen deines Browsers." : "");
+        orte.length
+          ? "Wähle stattdessen deinen Stadtteil oder Nachbarort. Du kannst auch die Karte dorthin schieben, wo du bist."
+          : "Schieb die Karte dorthin, wo du bist. Die Liste sortiert dann ab der Kartenmitte.",
+        abgelehnt ? "Erlauben kannst du den Standort in den Einstellungen deines Browsers." : "",
+        ...(orte.length ? ["Stadtteil wählen", "orte"] : []));
     }
 
     function locateMe() {
@@ -3552,14 +3737,231 @@
     document.getElementById("naheZu").addEventListener("click", () => naheZu());
     $naheListe.addEventListener("click", () => {
       naheZu(false);
+      if (naheZiel === "orte") { openSheet("orte"); return; }
       if (isNarrow()) openSheet("liste");
       else setListePanel(true);
+    });
+
+    // ---- Stadtteil als Startpunkt (A-13) ------------------------------------
+    // Drei Wege führen zu ortWaehlen(): der Knopf unter dem großen „📍", die
+    // Vorschläge im Suchfeld und die Meldung „Kein Standort". Die Karte springt
+    // hin, die Liste zählt ab der Ortsmitte, gefiltert wird nicht: In elf der
+    // 27 Stadtteile ist kein Lieferant erfasst, ein Filter wäre dort immer leer.
+    //
+    // Ein Ort sagt, wo ein Restaurant **liegt**. Deshalb heißt es überall
+    // „aus Durlach" und nie „in Durlach liefert" – das wäre ein Liefergebiet.
+    const VORSCHLAG_AB = 2;         // Buchstaben
+    const VORSCHLAG_MAX = 4;        // Orte
+    const ausOrt = o => `aus ${o.artikel ? o.artikel + " " : ""}${o.name}`;
+    const mehrzahl = (n, eins, viele) => n === 1 ? eins : viele;
+
+    // Treffer je Ort mit den aktuellen Filtern, aber ohne den Text, der gerade
+    // im Suchfeld entsteht.
+    function trefferJeOrt() {
+      const lage = { ...filterLage(), q: "" };
+      const zahl = new Map();
+      for (const r of restaurants) {
+        if (r.ort && passt(r, lage)) zahl.set(r.ort, (zahl.get(r.ort) || 0) + 1);
+      }
+      return zahl;
+    }
+    // „liefern jetzt" darf nur beim unveränderten Standardfilter stehen: mit
+    // Küchenstil o. Ä. hieße „0" sonst fälschlich, niemand liefere.
+    function chipsStandard() {
+      const f = currentFilters();
+      return !$cuisine.value && FILTER_CHIP_KEYS.every(k => f[k] === FILTER_DEFAULTS[k]);
+    }
+    function ortZahlText(n) {
+      if (!chipsStandard()) return n ? `${n} Treffer` : "kein Treffer";
+      return n ? `${n} ${mehrzahl(n, "liefert", "liefern")} jetzt` : "gerade liefert keins";
+    }
+
+    function sucheBeschriften() {
+      // Unter 640 px bleiben neben Filter und Feed nur rund 76 px frei.
+      $search.placeholder = isNarrow() ? "Suchen …"
+        : orte.length ? "Name, Straße oder Stadtteil" : "Name oder Straße";
+      $search.setAttribute("aria-label",
+        orte.length ? "Suchen: Name, Straße oder Stadtteil" : "Suchen: Name oder Straße");
+    }
+
+    function ortSetzen(o) {
+      ortWahl = o;
+      $search.value = o.name;
+      $search.classList.add("mit-ort");
+      $ortWeg.hidden = false;
+      // Der rote Punkt heißt „Dein Standort" und gehört nur zu einer Ortung.
+      meinOrt = null;
+      listeAbOrt = false;
+      if (meMarker) { map.removeLayer(meMarker); meMarker = null; }
+    }
+
+    // Hebt nur die Wahl auf; was danach im Feld steht, entscheidet der Aufrufer.
+    function ortLoesen() {
+      if (!ortWahl) return;
+      ortWahl = null;
+      $search.classList.remove("mit-ort");
+      $ortWeg.hidden = true;
+      if (naheArt === "ergebnis") naheZu(false);
+    }
+
+    function ortWaehlen(key) {
+      const o = orte.find(x => x.key === key);
+      if (!o) return;
+      clearTimeout(searchTimer);
+      vorschlaegeZu();
+      if (openSheetName) closeSheet(openSheetName, false);
+      naheZu(false);
+      map.closePopup();
+      ortSetzen(o);
+      render();
+      ortZeigen();
+      if (!$nahe.hidden) $naheTitel.focus({ preventScroll: true });
+      else $search.focus({ preventScroll: true });
+    }
+
+    // Ergebniskarte öffnen und hinspringen. Nachts gibt es keine Treffer: Dann
+    // spricht der Leerzustand (A-11), die Karte springt trotzdem.
+    function ortZeigen() {
+      knopfKlein();
+      naheAuswerten(true);
+      ausschnitt(trefferAbOrt().slice(0, NAHE_ZIELE).map(x => x.r));
+      renderListe();
+    }
+
+    function ortErgebnis(nah) {
+      const n = nah.filter(x => x.r.ort === ortWahl.key).length;
+      const draussen = nah.find(x => x.r.ort !== ortWahl.key);
+      const wo = ausOrt(ortWahl);
+      const titel = !chipsStandard() || suchtext()
+        ? `${n || "Kein"} Treffer ${wo}`
+        : n ? `${n} ${mehrzahl(n, "Restaurant", "Restaurants")} ${wo} ${mehrzahl(n, "liefert", "liefern")} jetzt`
+            : `Kein Restaurant ${wo} liefert gerade`;
+      let text = "";
+      if (draussen) {
+        const o = orte.find(x => x.key === draussen.r.ort);
+        text = `Am nächsten${n ? " außerhalb" : ""}: <strong>${esc(draussen.r.name)}</strong>` +
+          `${o ? ` (${esc(o.name)})` : ""}, ${fest(fmtEntfernung(draussen.km))}.`;
+      }
+      naheZeigen("ergebnis", titel, text,
+        `Der ${ortWahl.gruppe === "karlsruhe" ? "Stadtteil" : "Ort"} ` +
+        "sagt, wo das Restaurant liegt. Ob bis zu dir geliefert wird, weiß nur das Restaurant.",
+        "Als Liste, nächste zuerst");
+    }
+
+    // Das Auswahl-Sheet; bei jedem Öffnen neu, damit die Zahlen stimmen.
+    function renderOrte() {
+      const zahl = trefferJeOrt();
+      const zeile = o => {
+        const n = zahl.get(o.key) || 0;
+        return `<li><button type="button" class="ort" data-ort="${esc(o.key)}" ` +
+          `aria-label="${esc(o.name)}, ${ortZahlText(n)}"><span class="ort-name">${esc(o.name)}</span>` +
+          `<span class="ort-zahl${n ? "" : " keine"}">${n || "–"}</span></button></li>`;
+      };
+      const gruppe = (key, titel) => {
+        const liste = orte.filter(o => o.gruppe === key)
+          .sort((a, b) => a.name.localeCompare(b.name, "de"));
+        return liste.length
+          ? `<h3>${titel}</h3><ul class="orte-gitter">${liste.map(zeile).join("")}</ul>` : "";
+      };
+      $orteBody.innerHTML =
+        `<p class="orte-text">Die Karte zeigt dann, was dort und in der Nähe liegt. ` +
+        `Zahl: ${chipsStandard() ? "Restaurants, die jetzt liefern" : "Treffer mit deinen Filtern"}.</p>` +
+        gruppe("karlsruhe", "Karlsruhe") + gruppe("nachbarort", "Nachbarorte");
+      $orteBody.scrollTop = 0;
+    }
+    $ortKnopf.addEventListener("click", () => toggleSheet("orte"));
+    $orteBody.addEventListener("click", (e) => {
+      const btn = e.target.closest(".ort");
+      if (btn) ortWaehlen(btn.dataset.ort);
+    });
+
+    // Vorschläge unter dem Suchfeld: bis zu vier Orte, darunter immer der Weg
+    // zur Textsuche, damit die Durlacher Allee findbar bleibt.
+    let vorschlagAktiv = -1;
+    function vorschlagMarkieren(i) {
+      vorschlagAktiv = i;
+      [...$vorschlaege.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === i)));
+      if (i < 0) $search.removeAttribute("aria-activedescendant");
+      else $search.setAttribute("aria-activedescendant", $vorschlaege.children[i].id);
+    }
+    function vorschlaegeZu() {
+      $vorschlaege.hidden = true;
+      $search.setAttribute("aria-expanded", "false");
+      vorschlagMarkieren(-1);
+    }
+    function vorschlagen() {
+      const roh = suchtext(), q = roh.toLowerCase();
+      // Am Wortanfang: „ost" findet Oststadt und Innenstadt-Ost, nicht „Post…".
+      const passend = q.length < VORSCHLAG_AB ? [] : orte.filter(o => {
+        const name = o.name.toLowerCase();
+        return name.startsWith(q) || name.split(/[-\s(]+/).some(w => w.startsWith(q));
+      }).sort((a, b) => b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q))
+        .slice(0, VORSCHLAG_MAX);
+      if (!passend.length) { vorschlaegeZu(); return; }
+      const zahl = trefferJeOrt();
+      const lage = filterLage();
+      const n = restaurants.filter(r => passt(r, lage)).length;
+      const zeile = (i, attr, symbol, titel, klein) =>
+        `<li role="option" id="vorschlag${i}" aria-selected="false" ${attr}>` +
+        `<span aria-hidden="true">${symbol}</span><span><b>${titel}</b><small>${klein}</small></span></li>`;
+      $vorschlaege.innerHTML = passend.map((o, i) => zeile(i, `data-ort="${esc(o.key)}"`, "📍", esc(o.name),
+          `${o.gruppe === "karlsruhe" ? "Stadtteil" : "Nachbarort"} · ${ortZahlText(zahl.get(o.key) || 0)}`)).join("") +
+        zeile(passend.length, "data-text", "🔍", `„${esc(roh)}“ in Name oder Straße`,
+          n ? `${n} Treffer` : "kein Treffer");
+      $vorschlaege.hidden = false;
+      $search.setAttribute("aria-expanded", "true");
+      vorschlagMarkieren(-1);
+    }
+    function vorschlagNehmen(li) {
+      if (li.dataset.ort) { ortWaehlen(li.dataset.ort); return; }
+      vorschlaegeZu();
+      clearTimeout(searchTimer);
+      render();
+    }
+    // mousedown nähme dem Feld den Fokus und schlösse die Liste vor dem Klick.
+    $vorschlaege.addEventListener("mousedown", e => e.preventDefault());
+    $vorschlaege.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) vorschlagNehmen(li);
+    });
+    $search.addEventListener("keydown", (e) => {
+      const offen = !$vorschlaege.hidden, n = $vorschlaege.children.length;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!offen) { vorschlagen(); if ($vorschlaege.hidden) return; }
+        e.preventDefault();
+        const anzahl = $vorschlaege.children.length;
+        const start = vorschlagAktiv < 0 && e.key === "ArrowUp" ? 0 : vorschlagAktiv;
+        vorschlagMarkieren((start + (e.key === "ArrowDown" ? 1 : -1) + anzahl) % anzahl);
+      } else if (e.key === "Enter" && offen) {
+        e.preventDefault();
+        // Ohne Markierung gilt der Ort nur, wenn er ganz ausgeschrieben ist.
+        const ganz = [...$vorschlaege.children].find(li => li.dataset.ort &&
+          orte.find(o => o.key === li.dataset.ort).name.toLowerCase() === suchtext().toLowerCase());
+        vorschlagNehmen(vorschlagAktiv >= 0 ? $vorschlaege.children[vorschlagAktiv]
+          : ganz || $vorschlaege.children[n - 1]);
+      } else if (e.key === "Escape" && offen) {
+        // Nur die Vorschläge schließen; der Browser leerte sonst das Feld.
+        e.preventDefault();
+        e.stopPropagation();
+        vorschlaegeZu();
+      }
+    });
+    $search.addEventListener("blur", vorschlaegeZu);
+    // Weiterschreiben ersetzt den gewählten Ort, statt an ihn anzuhängen.
+    $search.addEventListener("focus", () => { if (ortWahl) $search.select(); });
+    $ortWeg.addEventListener("click", () => {
+      ortLoesen();
+      $search.value = "";
+      render();
+      $search.focus({ preventScroll: true });
     });
 
     // Suche gedrosselt (R7): ohne aktive Filter durchläuft render() alle
     // Restaurants, das muss nicht bei jedem Tastendruck passieren.
     let searchTimer = null;
     $search.addEventListener("input", () => {
+      ortLoesen();
+      vorschlagen();
       clearTimeout(searchTimer);
       searchTimer = setTimeout(render, 150);
     });
@@ -3655,6 +4057,8 @@
     //   ?delivery=0&takeaway=1    -> was jetzt zur Abholung offen hat
     //   ?cuisine=thai&q=lotus     -> Küchenstil und Suchtext
     //   ?spaet=1                  -> „Liefert jetzt" und um 22 Uhr offen (A-15)
+    //   ?ort=durlach              -> Startpunkt Durlach (A-13); gewinnt gegen `q`.
+    //                                Eine Wahl, nie der eigene Standort.
     // `nearby` und unbekannte Parameter bleiben unangetastet.
     const URL_CHIPS = [["delivery", $fDelivery], ["takeaway", $fTakeaway], ["open", $fOpen],
                        ["spaet", $fSpaet]];
@@ -3675,13 +4079,14 @@
     function writeUrlState() {
       if (!urlStateReady) return;
       const p = new URLSearchParams(window.location.search);
-      for (const key of [...FILTER_CHIP_KEYS, "cuisine", "q"]) p.delete(key);
+      for (const key of [...FILTER_CHIP_KEYS, "cuisine", "q", "ort"]) p.delete(key);
       const f = currentFilters();
       for (const [key] of URL_CHIPS) {
         if (f[key] !== FILTER_DEFAULTS[key]) p.set(key, f[key] ? "1" : "0");
       }
       if ($cuisine.value) p.set("cuisine", $cuisine.value);
-      if ($search.value.trim()) p.set("q", $search.value.trim());
+      if (suchtext()) p.set("q", suchtext());
+      if (ortWahl) p.set("ort", ortWahl.key);
       const qs = p.toString();
       history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
     }
@@ -3705,6 +4110,12 @@
       })
       .then(data => {
         restaurants = data.restaurants || [];
+        // Älteres restaurants.json (noch ohne `orte`): alles wie vor A-13.
+        orte = data.orte || [];
+        $ortKnopf.hidden = !orte.length;
+        sucheBeschriften();
+        const ortUrl = new URLSearchParams(window.location.search).get("ort");
+        const ortStart = orte.find(o => o.key === ortUrl);
         feedItems = (data.feed && data.feed.items) || [];
         $loading.remove();
         buildCuisineOptions();
@@ -3731,9 +4142,12 @@
                      (when ? ` vom ${when}` : "") +
                      ". Sobald wieder Netz da ist, wird automatisch aktualisiert.");
         }
+        // Ein Standort aus ?nearby=1 kann schon da sein; er geht vor.
+        if (ortStart && !meinOrt) ortSetzen(ortStart);
         render();
         startFertig = true;
         if (meinOrt) ortAuswerten();
+        else if (ortWahl) ortZeigen();
         else knopfGross();
       })
       .catch(err => {

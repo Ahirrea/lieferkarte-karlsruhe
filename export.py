@@ -18,6 +18,9 @@ from datetime import datetime, timedelta, timezone
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "data", "restaurants.db")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "web", "restaurants.json")
+# Grenzen der Stadtteile und Nachbarorte (A-13, ADR-019), erzeugt von Hand mit
+# ``tools/hole_grenzen.py``. Der Wochenscan fragt sie nie ab.
+ORTE_PATH = os.path.join(os.path.dirname(__file__), "data", "ortsgrenzen.geojson")
 
 # Rohes Änderungsprotokoll (jüngste Einträge), unabhängig vom Feed-Fenster.
 RECENT_CHANGES_LIMIT = 50
@@ -263,6 +266,56 @@ def _phone_link(raw):
     return None
 
 
+def in_flaeche(x, y, flaechen):
+    """Liegt der Punkt (Länge, Breite) in einem GeoJSON-MultiPolygon?
+
+    Strahlverfahren über alle Ringe; ein Loch zählt dadurch von selbst als
+    außen. Die halboffene Bedingung (``>`` nur auf einer Seite) gibt einem Punkt
+    auf der gemeinsamen Grenze zweier Orte immer dieselbe Antwort.
+    """
+    innen = False
+    for flaeche in flaechen:
+        for ring in flaeche:
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    innen = not innen
+    return innen
+
+
+def load_orte():
+    """Ortsgrenzen laden: ``[(eigenschaften, rahmen, flächen)]``.
+
+    Fehlt die Datei oder ist sie unbrauchbar, läuft der Export ohne Orte weiter:
+    Die Karte ist ohne Stadtteile nützlich, ohne neue Daten nicht (ADR-019).
+    """
+    try:
+        with open(ORTE_PATH, encoding="utf-8") as fh:
+            features = json.load(fh)["features"]
+        orte = []
+        for f in features:
+            p = f["properties"]
+            ort = {k: p[k] for k in ("key", "name", "gruppe", "artikel", "lat", "lng")}
+            flaechen = f["geometry"]["coordinates"]
+            punkte = [(x, y) for fl in flaechen for ring in fl for x, y in ring]
+            xs, ys = zip(*punkte)
+            orte.append((ort, (min(xs), min(ys), max(xs), max(ys)), flaechen))
+        return orte
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        print(f"Warnung: Ortsgrenzen nicht nutzbar, Export ohne Orte ({err}).",
+              file=sys.stderr)
+        return []
+
+
+def find_ort(orte, lat, lng):
+    """Schlüssel des Ortes, in dem der Punkt liegt, oder ``None``."""
+    if lat is None or lng is None:
+        return None
+    for ort, (x1, y1, x2, y2), flaechen in orte:
+        if x1 <= lng <= x2 and y1 <= lat <= y2 and in_flaeche(lng, lat, flaechen):
+            return ort["key"]
+    return None
+
+
 def export():
     if not os.path.exists(DB_PATH):
         print(f"DB nicht gefunden: {DB_PATH}", file=sys.stderr)
@@ -273,6 +326,7 @@ def export():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     try:
+        grenzen = load_orte()
         restaurants = []
         with_phone_tag = 0
         for r in conn.execute(
@@ -288,6 +342,8 @@ def export():
                 "address": r["address"],
                 "lat": r["lat"],
                 "lng": r["lng"],
+                # Wo das Restaurant liegt, nicht wohin es liefert (A-13).
+                "ort": find_ort(grenzen, r["lat"], r["lng"]),
                 "website": r["website"],
                 "delivery": None if r["delivery"] is None else bool(r["delivery"]),
                 "takeaway": None if r["takeaway"] is None else bool(r["takeaway"]),
@@ -324,12 +380,19 @@ def export():
             "SELECT started_at, mode FROM scan_runs ORDER BY id DESC LIMIT 1"
         ).fetchone()
 
+        # Alle Stadtteile, auch ohne Restaurant: Dort wohnt trotzdem jemand.
+        # Nachbarorte nur, wenn es dort etwas zu finden gibt.
+        belegt = {r["ort"] for r in restaurants}
+        orte = [ort for ort, _, _ in grenzen
+                if ort["gruppe"] == "karlsruhe" or ort["key"] in belegt]
+
         payload = {
             "count": len(restaurants),
             "generatedAt": datetime.now(timezone.utc).isoformat(),
             "lastScanAt": last_run["started_at"] if last_run else None,
             "lastScanMode": last_run["mode"] if last_run else None,
             "attribution": "Daten & Karte: © OpenStreetMap-Mitwirkende (ODbL)",
+            "orte": orte,
             "restaurants": restaurants,
             "recentChanges": changes,
             "feed": feed,
@@ -351,6 +414,8 @@ def export():
         print(f"Offene Notizen: bei "
               f"{sum(r['openNote'] is not None for r in restaurants)} "
               f"Restaurants vermerkt.")
+        print(f"Orte: {len(orte)} wählbar, "
+              f"{sum(r['ort'] is None for r in restaurants)} Restaurants ohne Ort.")
         return 0
     finally:
         conn.close()
