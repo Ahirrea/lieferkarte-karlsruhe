@@ -1,0 +1,41 @@
+name: Ortsgrenzen laden (einmalig, A-13)
+
+# Nur für den Prüf-Branch, nicht nach main übernehmen. Lädt die Grenzen
+# einmal aus OpenStreetMap, damit Herkunft und Vollständigkeit geprüft
+# werden können (ADR-019).
+on:
+  push:
+    branches: [claude/a-13-grenzen-pruefung]
+    paths: [.github/workflows/grenzen-pruefung.yml, pruefung/grenzen.overpassql]
+
+permissions:
+  contents: write
+
+jobs:
+  laden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Grenzen laden
+        run: |
+          for warte in 0 45 120; do
+            sleep "$warte"
+            if curl -sS --fail -m 170 \
+                 -A "LieferkarteKarlsruhe/1.0 (+https://github.com/Ahirrea/lieferkarte-karlsruhe)" \
+                 --data-urlencode data@pruefung/grenzen.overpassql \
+                 -o roh.json https://overpass-api.de/api/interpreter \
+               && jq -e '(.elements | length) > 50 and (.remark == null)' roh.json; then
+              jq -c . roh.json | gzip -n > pruefung/grenzen-roh.json.gz
+              ls -l pruefung
+              exit 0
+            fi
+          done
+          echo "Overpass nicht erreichbar oder Antwort unvollständig"; exit 1
+      - name: Auf dem Prüf-Branch ablegen
+        run: |
+          git config user.email "lieferkarte-bot@github.com"
+          git config user.name "🤖 Lieferkarte Scanner"
+          git add pruefung/grenzen-roh.json.gz
+          git commit -m "Prüfung A-13: Rohdaten der Ortsgrenzen (© OpenStreetMap-Mitwirkende, ODbL)"
+          git push origin HEAD:claude/a-13-grenzen-pruefung
