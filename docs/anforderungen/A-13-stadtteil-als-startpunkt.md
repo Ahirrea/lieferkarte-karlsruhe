@@ -16,7 +16,7 @@ Scan 20.12.2026, 888 Restaurants, davon 67 mit Lieferung)
 [ADR-008](../entscheidungen/ADR-008-karte-im-vollbild-overlay-und-sheets.md),
 [ADR-011](../entscheidungen/ADR-011-pins-wieder-einheitlich.md),
 [ADR-013](../entscheidungen/ADR-013-ergebnisliste-ist-der-barrierefreie-hauptweg.md),
-[ADR-019](../entscheidungen/ADR-019-ortsgrenzen-als-datei-im-repo.md)
+[ADR-020](../entscheidungen/ADR-020-stadtteilgrenzen-von-der-stadt.md)
 
 ## Ausgangstext
 
@@ -38,30 +38,28 @@ nicht (Entscheidung 1), und die Datenbank braucht kein neues Feld (Entscheidung 
 
 ## Messung
 
-> **⚠️ Alle Zahlen je Stadtteil sind eine Näherung.** Overpass, OSM-API und das
-> Karlsruher Transparenzportal waren in der Web-Session gesperrt. Zugeordnet
-> wurde nach dem nächsten Ortsnamen auf den OSM-Kacheln, eingeschränkt durch die
-> PLZ, wo eine Adresse vorliegt. Ohne diese Einschränkung passte der nächste Name
-> bei 610 von 643 Restaurants zur PLZ (selbst angelegte Zuordnung PLZ → Stadtteil).
-> **Vor dem Bauen mit den echten Grenzen neu rechnen.**
+> **Neu gerechnet am 2026-12-26 mit den echten Grenzen.** Die Näherung der
+> Verfeinerung (nächster Ortsname auf der Karte plus PLZ) lag bei 98 von 888
+> Restaurants falsch; ihre Werte stehen durchgestrichen daneben.
 
-„Liefert jetzt“, alle Halbstunden 11:00–21:30 einer Woche (154 Zeitpunkte):
+„Liefert jetzt“, alle Halbstunden 11:00–21:30 einer Woche (154 Zeitpunkte), mit
+`openStateNow()` der Seite:
 
-| | Näherung |
-|---|---|
-| Karlsruhe / Nachbarorte | 643 / 245 Restaurants, davon 50 / 17 mit Lieferung |
-| Stadtteile mit mindestens einem Restaurant | 26 (keins in Hohenwettersbach) |
-| davon ohne einen einzigen Lieferanten | **11**: Daxlanden, Grünwettersbach, Hagsfeld, Knielingen, Nordstadt, Nordweststadt, Oberreut, Palmbach, Rüppurr, Stupferich, Wolfartsweier |
-| zeitweise leer | Beiertheim-Bulach 51 %, Grötzingen 45 %, Weiherfeld-Dammerstock 40 %, Neureut 21 %, Südweststadt 18 %, Oststadt 10 % |
-| Durlach | 55 Restaurants, 2 mit Lieferung; die heutige Suche findet 2 der 55 |
+| | Echte Grenzen | Näherung |
+|---|---|---|
+| Karlsruhe / Nachbarorte | 642 / 246 Restaurants, davon 50 / 17 mit Lieferung | ~~643 / 245~~ |
+| Stadtteile mit mindestens einem Restaurant | alle 27 | ~~26~~ |
+| davon ohne einen einzigen Lieferanten | **11**: Grünwettersbach, Hagsfeld, Hohenwettersbach, Knielingen, Nordstadt, Nordweststadt, Oberreut, Palmbach, Rüppurr, Stupferich, Wolfartsweier | 11, aber ~~Daxlanden~~ statt Hohenwettersbach |
+| zeitweise leer (ab 5 %) | Beiertheim-Bulach 51 %, Daxlanden 48 %, Grötzingen 45 %, Weiherfeld-Dammerstock 40 %, Neureut 21 %, Südweststadt 18 %, Rintheim 10 %, Durlach 5 % | ~~Oststadt 10 %~~ |
+| Durlach | 54 Restaurants, 2 mit Lieferung | ~~55~~ |
 
-Ein harter Stadtteil-Filter wäre mit dem Standardfilter also in 11 von 26
-Stadtteilen **immer** leer.
+Ein harter Stadtteil-Filter wäre mit dem Standardfilter also in 11 von 27
+Stadtteilen **immer** leer. Die Entscheidungen unten tragen damit unverändert.
 
-**Umkreis:** Ab der angenäherten Ortsmitte liefert in Palmbach zu keinem der 154
-Zeitpunkte jemand in 5 km, in Waldbronn zu 61 %, in Eggenstein-Leopoldshafen zu
-40 % der Zeitpunkte nicht. Die 5-km-Grenze aus A-12 taugt hier nicht; genannt
-wird immer der nächste Treffer.
+**Umkreis:** Ab der Ortsmitte liefert in Palmbach, Durmersheim und Karlsbad zu
+keinem der 154 Zeitpunkte jemand in 5 km, in Waldbronn zu 61 %, in
+Eggenstein-Leopoldshafen zu 40 % der Zeitpunkte nicht. Die 5-km-Grenze aus A-12
+taugt hier nicht; genannt wird immer der nächste Treffer.
 
 **Layout des Entwurfs** (echtes Leaflet):
 
@@ -89,7 +87,7 @@ wird immer der nächste Treffer.
 ## Spannung zu Nicht-Zielen — und Auflösung
 
 1. **Eine Overpass-Anfrage pro Scan.** Bleibt: Die Grenzen kommen einmalig als
-   Datei ins Repo ([ADR-019](../entscheidungen/ADR-019-ortsgrenzen-als-datei-im-repo.md)).
+   Datei ins Repo ([ADR-020](../entscheidungen/ADR-020-stadtteilgrenzen-von-der-stadt.md)).
 2. **Kein Lieferversprechen.** Ein Stadtteil sagt, wo das Restaurant **liegt**.
    Alle Texte sagen „**aus** Durlach“, nie „in Durlach liefert …“ – das läse sich
    als Liefergebiet.
@@ -97,7 +95,8 @@ wird immer der nächste Treffer.
    eine Wahl, kein Standort; die GPS-Position bleibt weiter aus jeder URL heraus.
 4. **Standardfilter, Pins, Bedienzeile, eine Filterauswertung.** Alle
    unverändert: Der Ort filtert nicht, `passt()` bekommt keine neue Bedingung.
-5. **Nur lizenzierte Daten (ADR-001).** Offene Prüfung, siehe Schritt 1.
+5. **Nur lizenzierte Daten (ADR-001).** Geprüft: Stadtteile von der Stadt Karlsruhe
+   (CC0), weil die Herkunft der OSM-Linien ungeklärt ist ([ADR-020](../entscheidungen/ADR-020-stadtteilgrenzen-von-der-stadt.md)).
 
 ## Entscheidungen (mit Begründung)
 
@@ -106,12 +105,12 @@ Entschieden von der Produktverantwortung am 2026-12-22 anhand von Screenshots:
 1. **Variante C: Der Stadtteil ist ein Startpunkt, kein Filter.** Die Karte
    springt hin, Nachbarn bleiben sichtbar, die Liste zählt ab dort. *Verworfen:*
    **A Suche filtert auf den Stadtteil** und **B Auswahl im Filter-Sheet**: beide
-   mit „Liefert jetzt“ in 11 von 26 Stadtteilen immer leer (Näherung), B zudem erst
+   mit „Liefert jetzt“ in 11 von ~~26~~ 27 Stadtteilen immer leer, B zudem erst
    nach Scrollen erreichbar.
 2. **Grenzen einmalig als Datei im Repo.** *Verworfen:* bei jedem Scan mitladen
    (größere, anfälligere Anfrage für Daten, die sich kaum ändern).
 3. **Nachbarorte sind mit auswählbar**, jeweils als ganze Gemeinde. Dort liegen
-   245 der 888 Restaurants (Näherung).
+   ~~245~~ 246 der 888 Restaurants.
 
 In der Ausarbeitung festgelegt, **nicht einzeln vorgelegt**:
 
@@ -141,13 +140,13 @@ In der Ausarbeitung festgelegt, **nicht einzeln vorgelegt**:
 ### Daten
 
 - **`data/ortsgrenzen.geojson`**: je Ort Name, Gruppe (`karlsruhe`/`nachbarort`),
-  OSM-Relation, Mittelpunkt, Fläche; im Kopf Abrufdatum, `attribution`, Lizenz ODbL.
-- **`tools/hole_grenzen.py`**: lädt sie von Hand über Overpass, läuft **nie** im
-  Wochenscan. Welche `admin_level` Karlsruhe benutzt (9 und/oder 10), klärt der
-  erste Abruf; der Wert ist nicht belegt. Das Werkzeug bricht ab und lässt die alte
+  ~~OSM-Relation,~~ Mittelpunkt, Fläche; im Kopf Abrufdatum, `attribution`, Lizenz ODbL.
+- **`tools/hole_grenzen.py`**: lädt sie von Hand, ~~über Overpass~~ die Stadtteile
+  aus dem Transparenzportal der Stadt, Nachbargemeinden und Ortsmitten über
+  Overpass; läuft **nie** im Wochenscan. Das Werkzeug bricht ab und lässt die alte
   Datei stehen, wenn einer der 27 Stadtteile fehlt oder eine Fläche nicht schließt.
 - **`export.py`** ergänzt je Restaurant `ort` (Schlüssel oder `null`) und oben
-  `orte`: `[{key, name, gruppe, lat, lng}]`. Fehlt die Datei oder ist sie kaputt:
+  `orte`: `[{key, name, gruppe, artikel, lat, lng}]`. Fehlt die Datei oder ist sie kaputt:
   `ort: null`, `orte: []`, Warnung, Exit-Code 0 – der Wochenlauf darf daran nicht
   scheitern. Die Abdeckungszeile nennt nur Anzahlen.
 
@@ -181,7 +180,7 @@ jetzt“). Auf dem Desktop ein Kasten über den Kartenknöpfen.
 | Fall | Überschrift | Text |
 |---|---|---|
 | Treffer im Ort | „2 Restaurants aus Durlach liefern jetzt“ (Einzahl: „1 Restaurant aus Grötzingen liefert jetzt“) | „Am nächsten außerhalb: **Visconti …** (Rintheim), 2,3 km.“ |
-| Keiner im Ort | „Kein Restaurant aus Knielingen liefert gerade“ | „Am nächsten: **Art of Pizza** (Grünwinkel), 1,8 km.“ |
+| Keiner im Ort | „Kein Restaurant aus Knielingen liefert gerade“ | „Am nächsten: **Art of Pizza** (~~Grünwinkel~~ Mühlburg), 1,8 km.“ |
 | Andere Filter | „12 Treffer aus Durlach“ / „Kein Treffer aus Durlach“ | wie oben |
 | Niemand liefert (nachts) | keine Ergebniskarte | Leerzustand aus A-11; die Karte springt trotzdem hin |
 
@@ -236,25 +235,42 @@ nennt immer Name, Straße und Stadtteil. Damit ist auch Backlog F5 erledigt.
 
 `README.md`, `docs/TECHNICAL.md` (Export, URL-Parameter), `docs/UMGESETZT.md`,
 `docs/BACKLOG.md` (F5), `DATENSCHUTZ.md`/`web/datenschutz.html` (Ort in der URL),
-`CLAUDE.md`, ADR-019 auf `akzeptiert`, `CACHE_VERSION`.
+`CLAUDE.md`, ~~ADR-019 auf `akzeptiert`~~ ADR-020 ersetzt ADR-019, `CACHE_VERSION`.
 
 ## Definition of Done
 
-- [ ] Herkunft und Lizenz der Grenzlinien geprüft und in ADR-019 festgehalten.
-- [ ] Messung mit echten Grenzen wiederholt, Näherungswerte oben ersetzt.
-- [ ] Alle drei Wege führen in beiden Layout-Pfaden zum selben Ergebnis.
-- [ ] „Durlach“ zeigt Restaurants, die in Durlach liegen; die Durlacher Allee
+- [x] Herkunft und Lizenz der Grenzlinien geprüft und in ~~ADR-019~~ ADR-020 festgehalten.
+- [x] Messung mit echten Grenzen wiederholt, Näherungswerte oben ersetzt.
+- [x] Alle drei Wege führen in beiden Layout-Pfaden zum selben Ergebnis.
+- [x] „Durlach“ zeigt Restaurants, die in Durlach liegen; die Durlacher Allee
       bleibt über „in Name oder Straße“ findbar.
-- [ ] Alle Fälle der Texttabelle; kein Text verspricht eine Lieferung in den Ort.
-- [ ] `FILTER_DEFAULTS`, Pins, `passt()` und Bedienzeile (drei Elemente) unverändert.
-- [ ] Weiter eine Overpass-Anfrage pro Scan; fehlende Grenzdatei bricht nichts ab.
-- [ ] Nichts gespeichert; nur der gewählte Ort steht in der URL, nie die Position.
-- [ ] Attribution bei allen Testbreiten frei, Platzhalter ab 360 px ganz sichtbar.
-- [ ] Tests grün, `CACHE_VERSION` erhöht, Screenshots bestätigt.
+- [x] Alle Fälle der Texttabelle; kein Text verspricht eine Lieferung in den Ort.
+- [x] `FILTER_DEFAULTS`, Pins, `passt()` und Bedienzeile (drei Elemente) unverändert.
+- [x] Weiter eine Overpass-Anfrage pro Scan; fehlende Grenzdatei bricht nichts ab.
+- [x] Nichts gespeichert; nur der gewählte Ort steht in der URL, nie die Position.
+- [x] Attribution bei allen Testbreiten frei, Platzhalter ab 360 px ganz sichtbar.
+- [x] Tests grün, `CACHE_VERSION` erhöht, Screenshots vorgelegt.
+- [ ] Livegang von der Produktverantwortung freigegeben.
+
+## Umsetzung (2026-12-25)
+
+Gebaut wie spezifiziert, mit einer Änderung: Die Stadtteile kommen von der Stadt
+Karlsruhe statt aus OpenStreetMap. Rheinzabern fehlt in der Grenzdatei, weil der
+Ortskern außerhalb des Suchgebiets liegt; betroffen ist kein Restaurant.
+
+Geprüft: 124 Tests und 86 Verhaltensprüfungen mit echtem Leaflet (390 und
+1280 px), dazu das Layout bei 320, 360, 390, 641, 900 und 1280 px. Alle 888
+Restaurants haben genau einen Ort. Die Zuordnung wurde mit den Postleitzahlen
+verglichen; die seltenen Kombinationen wurden anhand von Adresse und Koordinate
+durchgesehen und sind plausibel, vor Ort oder auf der Karte nachgeprüft sind sie nicht.
+
+**Unbestätigt:** echtes Handy (Android und iPhone) und Screenreader. Bei 320 px
+bricht die Bedienzeile auf zwei Zeilen um (96 px); das war vor A-13
+genauso (am Stand von `main` gemessen).
 
 ## Umsetzungsschritte
 
-1. **Voraussetzung:** Zugriff auf `overpass-api.de` freigeben (Netzwerkeinstellungen
+1. ✅ Erledigt, Ergebnis in ADR-020. **Voraussetzung:** Zugriff auf `overpass-api.de` freigeben (Netzwerkeinstellungen
    der Umgebung) oder `tools/hole_grenzen.py` lokal laufen lassen. Dann die Herkunft
    prüfen: Laut einem Suchtreffer nennt eine Karlsruher Grenzlinie
    ([way 4303949](https://www.openstreetmap.org/way/4303949)) als `source` eine

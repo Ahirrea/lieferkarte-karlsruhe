@@ -126,7 +126,7 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   Filterbereich löscht die Suche weiter mit. Die Suchlogik steht dafür einmal
   in `matchesSearch()`, nicht zweimal. Nebenbei rechnet der
   Leerzustandstext seine Quote jetzt aus den Daten (Teil von F6, siehe dort).
-- [ ] **F5 – Das Suchfeld verspricht „Adresse", vergleicht aber nur Text.** Auf
+- [x] **F5 – Das Suchfeld verspricht „Adresse", vergleicht aber nur Text.** Auf
   dem Handy ist der Platzhalter abgeschnitten: von „Restaurant oder Adresse
   suchen …" (241 px) sind 160 px sichtbar, also „Restaurant ode…". Die Suche
   vergleicht nur Name und Adresstext. Ohne Filter findet „Durlach" 11
@@ -137,6 +137,8 @@ anderen — ohne sichtbare Attribution ist die Weiterverbreitung unzulässig
   das `aria-label` aus R4 mitziehen. Die eigentliche Lösung, Stadtteile, steht
   als [A-13](./anforderungen/A-13-stadtteil-als-startpunkt.md) bereit; wird A-13
   gebaut, ist F5 miterledigt.
+  **Erledigt am 2026-12-25** mit A-13: „Durlach" lässt sich als Ort wählen, der
+  Platzhalter heißt am Handy „Suchen …", sonst „Name, Straße oder Stadtteil".
 - [x] **R14 – `alert()` für Geolocation-Fehler ersetzen.** `locateMe()` nutzt
   zwei `alert()` (`web/index.html:899` und `:912`); der Banner-Mechanismus
   (`showBanner`) existiert bereits.

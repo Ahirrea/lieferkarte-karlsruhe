@@ -213,6 +213,10 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   kurze Karte nennt Anzahl, Umkreis und das nächste Restaurant. Der Standort
   bleibt im Browser
   ([`docs/anforderungen/A-12`](docs/anforderungen/A-12-standort-zuerst.md)).
+- [x] **Stadtteil als Startpunkt** – wer den Standort nicht freigeben will,
+  wählt Stadtteil oder Nachbarort; die Karte springt hin und nennt, wer von dort
+  gerade liefert und wer außerhalb am nächsten ist. Teilbar als `?ort=durlach`
+  ([`docs/anforderungen/A-13`](docs/anforderungen/A-13-stadtteil-als-startpunkt.md)).
 
 **Offen:**
 
@@ -227,7 +231,7 @@ Die Doku liegt in [`docs/`](docs/PRD.md):
   [`ADR-018`](docs/entscheidungen/ADR-018-osm-notiz-mensch-sendet-pipeline-liest.md)).
 - [ ] **Größere UX-Umbauten** als Anforderungen: seit
   dem Review vom 2026-12-20 weitere Ideen
-  (A-14, A-16 bis A-21); fertig ausgearbeitet ist A-13 (Stadtteil als Startpunkt) — siehe
+  (A-14, A-16 bis A-21) — siehe
   [`docs/anforderungen/`](docs/anforderungen/README.md).
 
 *Bewusst gestrichen:* Marker-Clustering – Zahlenblasen dienen der Übersicht

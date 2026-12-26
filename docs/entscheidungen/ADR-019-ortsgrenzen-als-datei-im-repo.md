@@ -1,6 +1,6 @@
 # ADR-019: Ortsgrenzen liegen als Datei im Repo, nicht im Wochenscan
 
-**Status:** vorgeschlagen
+**Status:** ersetzt durch [ADR-020](./ADR-020-stadtteilgrenzen-von-der-stadt.md)
 **Datum:** 2026-12-22
 
 ## Kontext

@@ -1,4 +1,4 @@
-"""Stadtteile und Nachbarorte (A-13, ADR-019): Zuordnung, Grenzdatei, Zusagen.
+"""Stadtteile und Nachbarorte (A-13, ADR-020): Zuordnung, Grenzdatei, Zusagen.
 
 Nur Standardbibliothek (unittest). Die Grenzdatei wird nur gelesen.
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ortsgrenzen für die Lieferkarte laden (A-13, ADR-019).
+"""Ortsgrenzen für die Lieferkarte laden (A-13, ADR-020).
 
 Schreibt ``data/ortsgrenzen.geojson``: die 27 Karlsruher Stadtteile und die
 Nachbargemeinden im Scan-Gebiet. ``export.py`` ordnet damit jedes Restaurant
@@ -10,7 +10,7 @@ Quellen:
 - Stadtteile: Stadt Karlsruhe, Liegenschaftsamt, Datensatz „Stadtteile Stadt
   Karlsruhe“ im Transparenzportal, CC0. **Nicht** aus OpenStreetMap: Dort nennen
   die Karlsruher Stadtteilgrenzen eine private Datei ohne belegte Erlaubnis als
-  Quelle (ADR-019).
+  Quelle (ADR-020).
 - Nachbargemeinden und Ortsmitten: OpenStreetMap über Overpass, ODbL.
 
     python3 tools/hole_grenzen.py

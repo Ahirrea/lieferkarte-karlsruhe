@@ -1056,3 +1056,25 @@ liegt, und wählt den Zoom danach.
 (320 bis 1280 px) und simulierten Standorten. Screenshots und Handytest von der
 Produktverantwortung bestätigt (Android; auf dem iPhone ungetestet).
 `CACHE_VERSION` → `v19`.
+
+## Stadtteil als Startpunkt ✅
+
+**Was:** Wer den Standort nicht freigeben will, wählt Stadtteil oder Nachbarort:
+über „oder Stadtteil wählen", über das Suchfeld oder nach einem abgelehnten
+Standort. Die Karte springt hin, die Liste zählt ab dort, und eine Ergebniskarte
+nennt, wie viele Restaurants **aus** dem Ort liefern und welches außerhalb am
+nächsten liegt. Ausgearbeitet in
+[A-13](./anforderungen/A-13-stadtteil-als-startpunkt.md).
+
+**Warum so:** Ein Filter wäre mit „Liefert jetzt" in 11 von 27 Stadtteilen immer
+leer. Deshalb ist der Ort nur der Punkt, ab dem gezählt wird; die Nachbarn bleiben
+sichtbar.
+
+**Der Haken:** Die Karlsruher Stadtteilgrenzen in OpenStreetMap gehen auf eine
+private Datei ohne auffindbare Erlaubnis zurück. Verwendet werden die amtlichen
+Grenzen der Stadt (CC0), einmalig als Datei im Repo
+([ADR-020](./entscheidungen/ADR-020-stadtteilgrenzen-von-der-stadt.md)).
+
+**Geprüft am 2026-12-25:** 124 Tests, 86 Browser-Prüfungen mit echtem Leaflet,
+Layout von 320 bis 1280 px. Auf echten Handys und mit Screenreader ungetestet.
+`CACHE_VERSION` → `v20`.

@@ -119,6 +119,27 @@ nach der Vorwahl. Fehlende Vorwahl, fremde Zeichen oder Mehrdeutiges
 `REMOVED` leert die Spalte. `export.py` gibt die Abdeckung aus („Telefon: …
 getaggt, davon … brauchbar"), im Actions-Log nur als Zahlen, nie als Nummern.
 
+### Stadtteile und Nachbarorte (A-13, ADR-020)
+
+`export.py` ordnet jedes Restaurant per Punkt-in-Fläche (`in_flaeche()`,
+`find_ort()`) einem Ort aus `data/ortsgrenzen.geojson` zu. Im JSON steht je
+Restaurant `ort` (Schlüssel oder `null`) und oben die Ortsliste:
+
+```json
+"orte": [{ "key": "durlach", "name": "Durlach", "gruppe": "karlsruhe", "artikel": null, "lat": 48.99944, "lng": 8.47021 }]
+```
+
+Alle 27 Stadtteile stehen darin, Nachbarorte nur mit mindestens einem Restaurant.
+Fehlt die Datei oder ist sie kaputt: `ort: null`, `orte: []`, Warnung, Exit-Code 0.
+Keine DB-Spalte, kein Eintrag in `changes`.
+
+Die Grenzdatei entsteht **von Hand** mit `python3 tools/hole_grenzen.py`
+(Stadtteile: Stadt Karlsruhe, CC0; Nachbargemeinden und Ortsmitten: Overpass).
+Das Werkzeug bricht ab und lässt die alte Datei stehen, wenn ein Stadtteil fehlt,
+eine Fläche nicht schließt oder eine Ortsmitte außerhalb liegt.
+
+### Overpass-Spiegelserver
+
 Der Endpoint ist per Umgebungsvariable überschreibbar, falls ein Spiegelserver
 nötig wird:
 
@@ -212,6 +233,7 @@ wird gespeichert — das „keine Cookies"-Versprechen bleibt unberührt.
 | `delivery`, `takeaway`, `open`, `spaet` | `1` / `0` | Chip an/aus; fehlt oder ungültig = Standard |
 | `cuisine` | Küchenschlüssel | wird erst nach `buildCuisineOptions()` gesetzt |
 | `q` | Freitext | Suchfeld |
+| `ort` | Ortsschlüssel, z. B. `durlach` | Startpunkt, **kein** Filter; Unbekanntes wird ignoriert, geht vor `q` (A-13) |
 | `nearby` | `1` | fragt beim Laden den Standort ab (nicht gefiltert) |
 
 Beispiele: `?delivery=0&open=0` = alle Restaurants ·
@@ -469,7 +491,7 @@ Zeilen. Eine zweite Auswertung würde auseinanderlaufen — die Falle aus
 | `setListePanel()` | Desktop-Umschalter; ruft `measureChrome()` und `map.invalidateSize()` — Leaflet merkt Breitenänderungen ohne `window.resize` nicht |
 | `--liste-b` | gemessene Panelbreite (0 im schmalen Pfad oder bei geschlossenem Panel); `#mapControls` und `#feed` rücken darum nach links |
 | `listeSortierSperre` | nach einem Zeilenklick sortiert `moveend` nicht neu; aufgehoben durch `pointerdown`/`wheel`/`keydown` im Kartencontainer (nicht im Popup, A-10), einen Filterwechsel oder „In meiner Nähe" |
-| `listeAbOrt` | nach 📍 zählt die Entfernung ab dem eigenen Standort (`meinOrt`) statt ab der Kartenmitte; aufgehoben durch `karteVonHand()` (A-12) |
+| `listeAbOrt` | nach 📍 zählt die Entfernung ab dem eigenen Standort (`meinOrt`) statt ab der Kartenmitte; aufgehoben durch `karteVonHand()` (A-12). Ein gewählter Ort (`ortWahl`, A-13) geht über `bezugsort()` vor und bleibt auch beim Verschieben, bis man ihn löscht oder 📍 antippt |
 | `focusPlace(id, "liste")` | Karte auf Zoom 17, Popup, schließt das Sheet (schmal), `fokusInsPopup()` setzt den Fokus in den Popup-Inhalt und beim Schließen zurück auf die Zeile |
 | `#listeHinweis` | erscheint ab 301 Treffern, Zahl und Radius gerechnet; der Radius wird **abgerundet**, damit „weiter als …" wahr bleibt |
 
@@ -681,8 +703,10 @@ lieferkarte-karlsruhe/
 ├── scanner.py                   # Overpass-Scanner (OSM) + Change Detection
 ├── export.py                    # DB → JSON
 ├── data/
+│   ├── ortsgrenzen.geojson      # Stadtteile und Nachbarorte (von Hand geladen)
 │   └── restaurants.db           # SQLite, mit Tabellen: restaurants, changes, scan_runs
 ├── tools/
+│   ├── hole_grenzen.py          # lädt data/ortsgrenzen.geojson (nur bei neuen Grenzen)
 │   └── make_icons.py            # erzeugt web/icons/*.png (nur bei Design-Änderung)
 ├── web/
 │   ├── index.html               # Leaflet-Karte

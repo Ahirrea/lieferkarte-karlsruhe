@@ -21,6 +21,16 @@ Nähe liefert"):
 - Sie wird **nicht** gespeichert.
 - Der Browser fragt vorher um Erlaubnis – du kannst ablehnen.
 
+## Stadtteil oder Nachbarort wählen
+
+Statt den Standort freizugeben, kannst du einen Ort auswählen.
+
+- Die Wahl steht nur in der Adresszeile (`?ort=durlach`), damit du den Link
+  teilen oder neu laden kannst. Sie wird **nicht** gespeichert.
+- Öffnest du einen solchen Link oder lädst die Seite neu, gehört der Ort zur
+  aufgerufenen Adresse und geht damit an GitHub Pages, wie jede Webadresse.
+- Deine echte Position steht nie in der Adresse.
+
 ## App-Installation & Offline-Nutzung (PWA)
 
 Die Seite kann als App zum Homescreen hinzugefügt werden. Dafür läuft ein
@@ -85,6 +95,7 @@ keine Verantwortung übernommen.
 ## Datenquelle & Attribution
 
 - Restaurantdaten & Kartenkacheln: © OpenStreetMap-Mitwirkende (Lizenz: ODbL)
+- Stadtteilgrenzen: Stadt Karlsruhe, Liegenschaftsamt (CC0); Nachbarorte: © OpenStreetMap-Mitwirkende
 - Kartensoftware: Leaflet (BSD-2-Clause)
 
 ## Fehler melden

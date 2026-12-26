@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "data", "restaurants.db")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "web", "restaurants.json")
-# Grenzen der Stadtteile und Nachbarorte (A-13, ADR-019), erzeugt von Hand mit
+# Grenzen der Stadtteile und Nachbarorte (A-13, ADR-020), erzeugt von Hand mit
 # ``tools/hole_grenzen.py``. Der Wochenscan fragt sie nie ab.
 ORTE_PATH = os.path.join(os.path.dirname(__file__), "data", "ortsgrenzen.geojson")
 
@@ -286,7 +286,7 @@ def load_orte():
     """Ortsgrenzen laden: ``[(eigenschaften, rahmen, flächen)]``.
 
     Fehlt die Datei oder ist sie unbrauchbar, läuft der Export ohne Orte weiter:
-    Die Karte ist ohne Stadtteile nützlich, ohne neue Daten nicht (ADR-019).
+    Die Karte ist ohne Stadtteile nützlich, ohne neue Daten nicht (ADR-020).
     """
     try:
         with open(ORTE_PATH, encoding="utf-8") as fh:
