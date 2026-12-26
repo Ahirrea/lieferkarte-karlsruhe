@@ -250,7 +250,7 @@ nennt immer Name, Straße und Stadtteil. Damit ist auch Backlog F5 erledigt.
 - [x] Nichts gespeichert; nur der gewählte Ort steht in der URL, nie die Position.
 - [x] Attribution bei allen Testbreiten frei, Platzhalter ab 360 px ganz sichtbar.
 - [x] Tests grün, `CACHE_VERSION` erhöht, Screenshots vorgelegt.
-- [ ] Livegang von der Produktverantwortung freigegeben.
+- [x] Livegang von der Produktverantwortung freigegeben (2026-12-26).
 
 ## Umsetzung (2026-12-25)
 
