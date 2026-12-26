@@ -1076,5 +1076,6 @@ Grenzen der Stadt (CC0), einmalig als Datei im Repo
 ([ADR-020](./entscheidungen/ADR-020-stadtteilgrenzen-von-der-stadt.md)).
 
 **Geprüft am 2026-12-25:** 124 Tests, 86 Browser-Prüfungen mit echtem Leaflet,
-Layout von 320 bis 1280 px. Auf echten Handys und mit Screenreader ungetestet.
+Layout von 320 bis 1280 px. Nach dem Livegang von der Produktverantwortung
+auf dem Handy bestätigt; mit Screenreader ungetestet.
 `CACHE_VERSION` → `v20`.

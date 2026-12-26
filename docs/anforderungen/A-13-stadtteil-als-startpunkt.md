@@ -264,7 +264,8 @@ Restaurants haben genau einen Ort. Die Zuordnung wurde mit den Postleitzahlen
 verglichen; die seltenen Kombinationen wurden anhand von Adresse und Koordinate
 durchgesehen und sind plausibel, vor Ort oder auf der Karte nachgeprüft sind sie nicht.
 
-**Unbestätigt:** echtes Handy (Android und iPhone) und Screenreader. Bei 320 px
+**Nach dem Livegang** von der Produktverantwortung auf dem eigenen Handy getestet:
+funktioniert (Gerät nicht festgehalten). **Unbestätigt:** Screenreader. Bei 320 px
 bricht die Bedienzeile auf zwei Zeilen um (96 px); das war vor A-13
 genauso (am Stand von `main` gemessen).
 
